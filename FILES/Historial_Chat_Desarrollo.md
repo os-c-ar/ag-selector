@@ -3,6 +3,9 @@
 > Registro narrativo de las solicitudes y cambios realizados en esta conversación,
 > de la más antigua a la más reciente. Se actualiza manualmente al cierre de cada
 > tanda de cambios relevante (ver sección **"Cómo se mantiene actualizado"** al final).
+> Desde 2026-12-02, cada entrada indica además con qué **LLM/asistente** se trabajó
+> (campo **LLM:** al inicio de la entrada), ya que las sesiones pueden alternar entre
+> distintos modelos o herramientas.
 
 ---
 
@@ -1443,6 +1446,24 @@ Se recomienda estructurar el Plan de Mejoras en **4 fases incrementales sobre la
 
 ---
 
+## 2026-12-02 12:20 — Registro del LLM/asistente usado en cada actualización
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** que, a partir de ahora, cada vez que se actualice este historial se indique con cuál
+LLM (modelo o asistente de IA) se trabajó esa tanda de cambios, para dejar constancia de qué
+herramienta generó cada entrada.
+
+**Cambios implementados:**
+- Se añadió una nota en la cabecera del documento señalando que, desde esta fecha, cada entrada
+  incluye un campo **`LLM:`** indicando el asistente/modelo utilizado.
+- Se agregó el punto **4** en la sección **"Cómo se mantiene actualizado"** formalizando esta regla:
+  toda entrada nueva debe llevar, justo debajo del encabezado fechado, una línea `LLM:` con el
+  nombre del asistente o modelo usado (o la herramienta, si el modelo exacto no se puede precisar).
+- Esta misma entrada sirve de primer ejemplo del formato.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
@@ -1463,3 +1484,11 @@ por un script ni por un hook de git). La forma en que se mantiene al día es:
    para trabajo en progreso y su sincronización con `origin/dev`; `main` se mantiene reservada para
    despliegues mediante publicación explícita. Los commits y pushes al remoto requieren la
    autorización correspondiente del usuario.
+4. **Identificación del LLM/asistente utilizado (activa desde 2026-12-02)**: dado que el trabajo
+   puede continuarse desde distintos equipos, chats o herramientas (no siempre el mismo modelo de
+   lenguaje), cada nueva entrada debe incluir, justo debajo del encabezado fechado, una línea
+   **`LLM:`** indicando con qué asistente/modelo se realizó esa tanda de cambios (por ejemplo,
+   `LLM: GitHub Copilot Chat (VS Code, Copilot SDK)` u otro nombre de modelo si se conoce con
+   certeza). Si no se puede precisar el modelo exacto, basta con identificar la herramienta/asistente
+   usado. Esto permite entender más adelante si diferencias de estilo o enfoque entre tandas se deben
+   a un cambio de LLM.
