@@ -104,11 +104,18 @@ tabulaciones que producía el normalizador anterior.
 
 | Variable | Descripción |
 |---|---|
-| `tipo_tanque` | CIRCULAR o RECTANGULAR |
-| `diametro` | Diámetro (tanque circular) |
+| `tipo_tanque` | Perfil transversal: CIRCULAR o RECTANGULAR |
+| `geometria_cuerpo` | Geometría del cuerpo principal (tanque circular): CILINDRICO o CONICO |
+| `diametro` | Diámetro (tanque circular de cuerpo cilíndrico) |
+| `diametro_superior` | Diámetro superior (tanque circular de cuerpo cónico) |
+| `diametro_inferior` | Diámetro inferior (tanque circular de cuerpo cónico) |
 | `ancho` | Ancho (tanque rectangular) |
 | `longitud` | Longitud (tanque rectangular) |
 | `diametro_equiv` | Diámetro equivalente calculado |
+| `fondo_tanque` | Fondo del tanque (cuerpo cilíndrico): PLANO, CONICO o TORISFERICO |
+| `altura_cono` | Altura del cono, si el fondo es cónico |
+| `diametro_fondo_cono` | Diámetro del fondo del cono, si el fondo es cónico |
+| `altura_fondo_torisferico` | Altura del fondo toriesférico, si el fondo es toriesférico |
 | `altura_util` | Altura útil |
 | `altura_total` | Altura total |
 | `area_superficial` | Área superficial calculada |

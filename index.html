@@ -221,9 +221,9 @@
       <div class="section-body">
 
         <div class="form-grid">
-          <!-- Tank type -->
+          <!-- Tank cross-section profile -->
           <div class="form-row full-width">
-            <label class="field-label">Tipo de tanque:</label>
+            <label class="field-label">Perfil transversal:</label>
             <div class="radio-group">
               <label class="radio-label">
                 <input type="radio" name="tipoTanque" value="CIRCULAR" id="tipoCircular" checked />
@@ -232,6 +232,20 @@
               <label class="radio-label">
                 <input type="radio" name="tipoTanque" value="RECTANGULAR" id="tipoRectangular" />
                 Rectangular
+              </label>
+            </div>
+          </div>
+
+          <div id="bodyGeometryFields" class="form-row full-width">
+            <label class="field-label">Geometría del cuerpo principal:</label>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" name="geometriaCuerpo" value="CILINDRICO" id="cuerpoCilindrico" checked />
+                Cilíndrico vertical
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="geometriaCuerpo" value="CONICO" id="cuerpoConico" />
+                Cónico
               </label>
             </div>
           </div>
@@ -246,6 +260,10 @@
               <label class="radio-label">
                 <input type="radio" name="fondoTanque" value="CONICO" id="fondoConico" />
                 Cónico
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="fondoTanque" value="TORISFERICO" id="fondoTorisferico" />
+                Toriesférico
               </label>
             </div>
           </div>
@@ -267,13 +285,42 @@
             <p id="coneDimensionsNote" class="section-note hidden" role="status"></p>
           </div>
 
-          <!-- Circular inputs -->
+          <div id="torisphericalDimensions" class="full-width hidden">
+            <div class="form-grid">
+              <div class="form-row">
+                <label class="field-label" for="alturaTorisferico">Altura del fondo toriesférico:</label>
+                <input type="number" id="alturaTorisferico" value="0.3" step="0.01" min="0" class="input-value" />
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <p class="section-note">La altura del fondo toriesférico se mide desde el punto más bajo y está incluida en la altura total y útil.</p>
+            <p id="torisphericalDimensionsNote" class="section-note hidden" role="status"></p>
+          </div>
+
+          <!-- Circular inputs (cylindrical body) -->
           <div id="inputsCircular">
             <div class="form-row">
               <label class="field-label">Diámetro:</label>
               <input type="number" id="diametro" value="2" step="0.01" min="0" class="input-value" />
               <span class="unit">m</span>
             </div>
+          </div>
+
+          <!-- Circular inputs (conical body) -->
+          <div id="inputsCircularConico" class="full-width hidden">
+            <div class="form-grid">
+              <div class="form-row">
+                <label class="field-label" for="diametroSuperior">Diámetro superior:</label>
+                <input type="number" id="diametroSuperior" value="2" step="0.01" min="0" class="input-value" />
+                <span class="unit">m</span>
+              </div>
+              <div class="form-row">
+                <label class="field-label" for="diametroInferior">Diámetro inferior:</label>
+                <input type="number" id="diametroInferior" value="1" step="0.01" min="0" class="input-value" />
+                <span class="unit">m</span>
+              </div>
+            </div>
+            <p id="bodyConicalNote" class="section-note hidden" role="status"></p>
           </div>
 
           <!-- Rectangular inputs -->
@@ -2387,6 +2434,7 @@
   <script src="database.js"></script>
   <script src="clients.js"></script>
   <script src="staff.js"></script>
+  <script src="tank_shape.js"></script>
   <script src="diagram.js"></script>
   <script src="coding.js"></script>
   <script src="parts_coding.js"></script>

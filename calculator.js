@@ -253,54 +253,63 @@ function calculate() {
   updateGeneralInfoSummary();
   /* ── 1. Tank ── */
   const tankType = document.querySelector('input[name="tipoTanque"]:checked').value;
-  let tankDiameter; // effective tank diameter used for Rp ratio
-
-  let areaSuperficial, volumenUtil;
   const alturaUtil  = parseFloat(document.getElementById('alturaUtil').value)  || 0;
   const alturaTotal = parseFloat(document.getElementById('alturaTotal').value) || 0;
-  const fondoConico = tankType === 'CIRCULAR' && document.getElementById('fondoConico').checked;
+  const coneNote  = document.getElementById('coneDimensionsNote');
+  const torisNote = document.getElementById('torisphericalDimensionsNote');
+  const bodyNote  = document.getElementById('bodyConicalNote');
+
+  let tankDiameter;        // nominal/top diameter – used for labels and the rectangular Rp ratio
+  let tankProfile = null;  // circular tank diameter-vs-height profile (null for rectangular tanks)
+  let areaSuperficial, volumenUtil;
 
   if (tankType === 'CIRCULAR') {
-    tankDiameter = parseFloat(document.getElementById('diametro').value) || 0;
-    areaSuperficial = Math.pow(tankDiameter, 2) * 0.7854;          // π/4 * D²
-    volumenUtil = areaSuperficial * alturaUtil;
-    if (fondoConico) {
-      const alturaCono = parseFloat(document.getElementById('alturaCono').value);
-      const diametroFondoCono = parseFloat(document.getElementById('diametroFondoCono').value);
-      const validCone = alturaCono > 0 && alturaCono <= alturaTotal &&
-        alturaUtil <= alturaTotal &&
-        diametroFondoCono >= 0 && diametroFondoCono < tankDiameter;
-      const note = document.getElementById('coneDimensionsNote');
-      note.classList.toggle('hidden', validCone);
-      if (validCone) {
-        const coneFillHeight = Math.min(alturaUtil, alturaCono);
-        const liquidDiameterAtConeLevel = diametroFondoCono +
-          (tankDiameter - diametroFondoCono) * coneFillHeight / alturaCono;
-        const coneVolume = Math.PI * coneFillHeight / 12 *
-          (diametroFondoCono ** 2 +
-            diametroFondoCono * liquidDiameterAtConeLevel +
-            liquidDiameterAtConeLevel ** 2);
-        volumenUtil = coneVolume + areaSuperficial * Math.max(0, alturaUtil - alturaCono);
-        note.textContent = '';
-      } else {
-        volumenUtil = NaN;
-        note.textContent = 'Revise las dimensiones: la altura del cono debe ser mayor que 0 y no superar la altura total, la altura útil no puede superar la altura total y el diámetro del fondo debe ser menor que el diámetro del tanque.';
-      }
-    } else {
-      document.getElementById('coneDimensionsNote').classList.add('hidden');
+    const shape = readCircularTankShape();
+    tankDiameter = shape.diamTop;
+    tankProfile = tankDiameterProfile(shape, alturaTotal);
+    const liquidDiameter = diameterAtHeight(tankProfile, Math.min(Math.max(alturaUtil, 0), alturaTotal));
+    areaSuperficial = Math.pow(liquidDiameter, 2) * 0.7854;          // π/4 * D² at the liquid surface
+    volumenUtil = tankVolumeAtHeight(tankProfile, alturaUtil);
+
+    let valid = alturaUtil <= alturaTotal;
+    coneNote.classList.add('hidden');
+    torisNote.classList.add('hidden');
+    bodyNote.classList.add('hidden');
+
+    if (shape.bodyConico) {
+      valid = valid && shape.diamTop > 0 && shape.diamBottom >= 0 && shape.diamBottom < shape.diamTop;
+      bodyNote.classList.toggle('hidden', valid);
+      bodyNote.textContent = valid ? '' :
+        'Revise las dimensiones: el diámetro inferior debe ser menor que el diámetro superior y la altura útil no puede superar la altura total.';
+    } else if (shape.fondo === 'CONICO') {
+      valid = valid && shape.shapeHeight > 0 && shape.shapeHeight <= alturaTotal &&
+        shape.shapeBottomDiam >= 0 && shape.shapeBottomDiam < shape.diamTop;
+      coneNote.classList.toggle('hidden', valid);
+      coneNote.textContent = valid ? '' :
+        'Revise las dimensiones: la altura del cono debe ser mayor que 0 y no superar la altura total, la altura útil no puede superar la altura total y el diámetro del fondo debe ser menor que el diámetro del tanque.';
+    } else if (shape.fondo === 'TORISFERICO') {
+      valid = valid && shape.shapeHeight > 0 && shape.shapeHeight <= alturaTotal &&
+        shape.shapeHeight <= shape.diamTop / 2 + 1e-9;
+      torisNote.classList.toggle('hidden', valid);
+      torisNote.textContent = valid ? '' :
+        'Revise las dimensiones: la altura del fondo toriesférico debe ser mayor que 0, no superar la mitad del diámetro ni la altura total, y la altura útil no puede superar la altura total.';
     }
+    if (!valid) volumenUtil = NaN;
   } else {
     const ancho   = parseFloat(document.getElementById('ancho').value)   || 0;
     const longitud = parseFloat(document.getElementById('longitud').value) || 0;
     const dEquiv  = Math.sqrt(ancho * longitud * 4 / Math.PI);           // equiv diameter
     tankDiameter  = dEquiv;
     areaSuperficial = ancho * longitud;                                   // actual rectangular area
-    document.getElementById('diametroEquiv').value = fmt(dEquiv, 3);
+    document.getElementById('diametroEquiv').value = fmt(dEquiv, 2);
     volumenUtil = areaSuperficial * alturaUtil;
+    coneNote.classList.add('hidden');
+    torisNote.classList.add('hidden');
+    bodyNote.classList.add('hidden');
   }
 
-  document.getElementById('areaSuperficial').value = fmt(areaSuperficial, 4);
-  document.getElementById('volumenUtil').value      = fmt(volumenUtil, 4);
+  document.getElementById('areaSuperficial').value = fmt(areaSuperficial, 2);
+  document.getElementById('volumenUtil').value      = fmt(volumenUtil, 2);
 
   /* ── 2. Fluid ── */
   const proceso   = document.getElementById('proceso').value;
@@ -337,6 +346,10 @@ function calculate() {
   }
   document.getElementById('numPropelas').value = numPropelasReq;
 
+  // Propeller positions (height from tank bottom), needed to evaluate the
+  // tank diameter actually facing each propeller when the body/bottom tapers.
+  const geometry = getAgitatorGeometry();
+
   // Per-propeller outputs
   props.forEach((p, idx) => {
     const n    = idx + 1;
@@ -346,7 +359,11 @@ function calculate() {
     const Kp   = data.Kp;
     const Nq   = data.Nq;
 
-    const Rp   = (tankDiameter > 0 && D_mm > 0) ? D_m / tankDiameter : 0;
+    const propHeight = geometry.positions[idx];
+    const effectiveTankDiameter = (tankProfile && Number.isFinite(propHeight))
+      ? diameterAtHeight(tankProfile, Math.min(Math.max(propHeight, 0), alturaTotal))
+      : tankDiameter;
+    const Rp   = (effectiveTankDiameter > 0 && D_mm > 0) ? D_m / effectiveTankDiameter : 0;
 
     document.getElementById('diam' + n).value = D_mm > 0 ? String(D_mm) : '–';
     document.getElementById('rp' + n).value   = Rp > 0 ? fmt(Rp, 4) : '–';
@@ -474,6 +491,28 @@ function calculate() {
   if (typeof calculateOG === 'function') calculateOG();
 }
 
+/**
+ * Shows/hides the tank input groups according to the current cross-section
+ * profile (circular/rectangular), main body geometry (cilíndrico/cónico) and
+ * bottom shape (plano/cónico/toriesférico). Shared by the UI listeners and by
+ * records.js when restoring a saved selection.
+ */
+function updateTankFieldVisibility() {
+  const isRect = document.getElementById('tipoRectangular').checked;
+  const bodyConico = !isRect && document.getElementById('cuerpoConico').checked;
+  const fondo = document.querySelector('input[name="fondoTanque"]:checked')?.value || 'PLANO';
+
+  document.getElementById('inputsRectangular').classList.toggle('hidden', !isRect);
+  document.getElementById('bodyGeometryFields').classList.toggle('hidden', isRect);
+  document.getElementById('inputsCircular').classList.toggle('hidden', isRect || bodyConico);
+  document.getElementById('inputsCircularConico').classList.toggle('hidden', isRect || !bodyConico);
+  document.getElementById('bottomTypeFields').classList.toggle('hidden', isRect || bodyConico);
+  document.getElementById('coneDimensions').classList.toggle('hidden',
+    isRect || bodyConico || fondo !== 'CONICO');
+  document.getElementById('torisphericalDimensions').classList.toggle('hidden',
+    isRect || bodyConico || fondo !== 'TORISFERICO');
+}
+
 // =====================================================
 // INITIALISATION
 // =====================================================
@@ -544,9 +583,10 @@ function attachListeners() {
   document.getElementById('proceso').addEventListener('change', applyProcessRecommendations);
   const ids = [
     'tipoCircular', 'tipoRectangular',
-    'fondoPlano', 'fondoConico',
-    'diametro', 'ancho', 'longitud',
-    'alturaUtil', 'alturaTotal', 'alturaCono', 'diametroFondoCono',
+    'cuerpoCilindrico', 'cuerpoConico',
+    'fondoPlano', 'fondoConico', 'fondoTorisferico',
+    'diametro', 'diametroSuperior', 'diametroInferior', 'ancho', 'longitud',
+    'alturaUtil', 'alturaTotal', 'alturaCono', 'diametroFondoCono', 'alturaTorisferico',
     'baflesSi', 'baflesNo',
     'proceso',
     'viscosidad', 'densidad',
@@ -558,21 +598,29 @@ function attachListeners() {
     if (el) el.addEventListener('change', calculate);
   });
 
-  // Tank type toggle: show/hide dimension inputs
+  // Tank type / body geometry / bottom shape toggles: show/hide dimension inputs
   document.querySelectorAll('input[name="tipoTanque"]').forEach(el => {
     el.addEventListener('change', () => {
-      const isRect = document.getElementById('tipoRectangular').checked;
-      if (isRect) document.getElementById('fondoPlano').checked = true;
-      document.getElementById('inputsCircular').classList.toggle('hidden', isRect);
-      document.getElementById('inputsRectangular').classList.toggle('hidden', !isRect);
-      document.getElementById('bottomTypeFields').classList.toggle('hidden', isRect);
-      document.getElementById('coneDimensions').classList.toggle('hidden', isRect || !document.getElementById('fondoConico').checked);
+      if (document.getElementById('tipoRectangular').checked) {
+        document.getElementById('cuerpoCilindrico').checked = true;
+        document.getElementById('fondoPlano').checked = true;
+      }
+      updateTankFieldVisibility();
+      calculate();
+    });
+  });
+  document.querySelectorAll('input[name="geometriaCuerpo"]').forEach(el => {
+    el.addEventListener('change', () => {
+      if (document.getElementById('cuerpoConico').checked) {
+        document.getElementById('fondoPlano').checked = true;
+      }
+      updateTankFieldVisibility();
       calculate();
     });
   });
   document.querySelectorAll('input[name="fondoTanque"]').forEach(el => {
     el.addEventListener('change', () => {
-      document.getElementById('coneDimensions').classList.toggle('hidden', !document.getElementById('fondoConico').checked);
+      updateTankFieldVisibility();
       calculate();
     });
   });
@@ -701,6 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buildReferenceTable();
   initModelDropdowns();
   attachListeners();
+  updateTankFieldVisibility();
   for (const id of ['cliente', 'contactoCliente', 'ciudadCliente', 'telefonoCliente', 'celularCliente', 'correoCliente',
     'elaboro', 'cargoElaboro', 'extensionElaboro', 'celularElaboro', 'correoElaboro']) {
     document.getElementById(id).addEventListener('input', updateGeneralInfoSummary);

@@ -171,12 +171,16 @@ function gatherSelectionData() {
 
     // 1. Tank
     tipoTanque:       rb('tipoTanque'),
+    geometriaCuerpo:  rb('geometriaCuerpo'),
     diametro:         v('diametro'),
+    diametroSuperior: v('diametroSuperior'),
+    diametroInferior: v('diametroInferior'),
     ancho:            v('ancho'),
     longitud:         v('longitud'),
     fondoTanque:      rb('fondoTanque'),
     alturaCono:       v('alturaCono'),
     diametroFondoCono: v('diametroFondoCono'),
+    alturaTorisferico: v('alturaTorisferico'),
     alturaUtil:       v('alturaUtil'),
     alturaTotal:      v('alturaTotal'),
     bafles:           rb('bafles'),
@@ -291,24 +295,22 @@ function restoreSelectionData(rec) {
   sv('tagAgitador',  rec.tagAgitador);
 
   // 1. Tank
-  sr('tipoTanque', rec.tipoTanque);
   const isRect = rec.tipoTanque === 'RECTANGULAR';
-  const circ = document.getElementById('inputsCircular');
-  const rect = document.getElementById('inputsRectangular');
-  const bottomTypeFields = document.getElementById('bottomTypeFields');
-  if (circ) circ.classList.toggle('hidden', isRect);
-  if (rect) rect.classList.toggle('hidden', !isRect);
-  if (bottomTypeFields) bottomTypeFields.classList.toggle('hidden', isRect);
-  const fondoTanque = !isRect && rec.fondoTanque === 'CONICO' ? 'CONICO' : 'PLANO';
+  sr('tipoTanque', rec.tipoTanque);
+  sr('geometriaCuerpo', !isRect && rec.geometriaCuerpo === 'CONICO' ? 'CONICO' : 'CILINDRICO');
+  const fondoTanque = !isRect && ['CONICO', 'TORISFERICO'].includes(rec.fondoTanque) ? rec.fondoTanque : 'PLANO';
   sr('fondoTanque', fondoTanque);
-  document.getElementById('coneDimensions').classList.toggle('hidden', fondoTanque !== 'CONICO');
   sv('diametro',    rec.diametro);
+  sv('diametroSuperior', rec.diametroSuperior);
+  sv('diametroInferior', rec.diametroInferior);
   sv('ancho',       rec.ancho);
   sv('longitud',    rec.longitud);
   sv('alturaCono', rec.alturaCono);
   sv('diametroFondoCono', rec.diametroFondoCono);
+  sv('alturaTorisferico', rec.alturaTorisferico);
   sv('alturaUtil',  rec.alturaUtil);
   sv('alturaTotal', rec.alturaTotal);
+  if (typeof updateTankFieldVisibility === 'function') updateTankFieldVisibility();
   sr('bafles',           rec.bafles);
   sr('paramCirculacion', rec.paramCirculacion);
 
@@ -437,14 +439,24 @@ function _buildExportRows(record) {
   blank();
 
   section('1. CARACTERISTICAS DEL TANQUE');
-  lv('Tipo de tanque', r.tipoTanque);
-  if (r.tipoTanque === 'CIRCULAR') lv('Diametro (m)', r.diametro);
-  else lv('Ancho (m)', r.ancho, 'Longitud (m)', r.longitud);
-  if (r.fondoTanque === 'CONICO') {
-    lv('Fondo del tanque', 'Cónico', 'Altura del cono (m)', r.alturaCono);
-    lv('Diámetro del fondo del cono (m)', r.diametroFondoCono);
-  } else if (r.tipoTanque === 'CIRCULAR') {
-    lv('Fondo del tanque', 'Plano');
+  lv('Perfil transversal', r.tipoTanque);
+  const esCuerpoConico1 = r.tipoTanque === 'CIRCULAR' && r.geometriaCuerpo === 'CONICO';
+  if (r.tipoTanque === 'CIRCULAR') {
+    lv('Geometria del cuerpo principal', esCuerpoConico1 ? 'Conico' : 'Cilindrico vertical');
+    if (esCuerpoConico1) lv('Diametro superior (m)', r.diametroSuperior, 'Diametro inferior (m)', r.diametroInferior);
+    else lv('Diametro (m)', r.diametro);
+  } else {
+    lv('Ancho (m)', r.ancho, 'Longitud (m)', r.longitud);
+  }
+  if (r.tipoTanque === 'CIRCULAR' && !esCuerpoConico1) {
+    if (r.fondoTanque === 'CONICO') {
+      lv('Fondo del tanque', 'Conico', 'Altura del cono (m)', r.alturaCono);
+      lv('Diametro del fondo del cono (m)', r.diametroFondoCono);
+    } else if (r.fondoTanque === 'TORISFERICO') {
+      lv('Fondo del tanque', 'Toriesferico', 'Altura del fondo toriesferico (m)', r.alturaTorisferico);
+    } else {
+      lv('Fondo del tanque', 'Plano');
+    }
   }
   if (res.diametroEquiv) lv('Diametro equivalente (m)', res.diametroEquiv);
   lv('Altura util (m)', r.alturaUtil, 'Altura total (m)', r.alturaTotal);
@@ -558,6 +570,8 @@ async function exportRecordToExcel(record) {
     row(cell(i + 1), cell(p.tipo), cell(p.modelo))
   ).join('\n');
 
+  const esCuerpoConico2 = r.tipoTanque === 'CIRCULAR' && r.geometriaCuerpo === 'CONICO';
+
   const mainSheet = [
     row(cell('SELECCIÓN DE AGITADOR – NFS', 'title')),
     row(cell(`Registro: ${r.fechaRegistro || ''}`)),
@@ -575,14 +589,21 @@ async function exportRecordToExcel(record) {
     blankRow(),
 
     section('1. CARACTERÍSTICAS DEL TANQUE'),
-    lv('Tipo de tanque', r.tipoTanque),
+    lv('Perfil transversal', r.tipoTanque),
     r.tipoTanque === 'CIRCULAR'
-      ? lv('Diámetro (m)', r.diametro)
+      ? lv('Geometría del cuerpo principal', esCuerpoConico2 ? 'Cónico' : 'Cilíndrico vertical')
+      : '',
+    r.tipoTanque === 'CIRCULAR'
+      ? (esCuerpoConico2
+          ? lv('Diámetro superior (m)', r.diametroSuperior, 'Diámetro inferior (m)', r.diametroInferior)
+          : lv('Diámetro (m)', r.diametro))
       : lv('Ancho (m)', r.ancho, 'Longitud (m)', r.longitud),
-    r.fondoTanque === 'CONICO'
+    (!esCuerpoConico2 && r.fondoTanque === 'CONICO')
       ? lv('Fondo del tanque', 'Cónico', 'Altura del cono (m)', r.alturaCono)
-      : r.tipoTanque === 'CIRCULAR' ? lv('Fondo del tanque', 'Plano') : '',
-    r.fondoTanque === 'CONICO' ? lv('Diámetro del fondo del cono (m)', r.diametroFondoCono) : '',
+      : (!esCuerpoConico2 && r.fondoTanque === 'TORISFERICO')
+        ? lv('Fondo del tanque', 'Toriesférico', 'Altura del fondo toriesférico (m)', r.alturaTorisferico)
+        : (r.tipoTanque === 'CIRCULAR' && !esCuerpoConico2) ? lv('Fondo del tanque', 'Plano') : '',
+    (!esCuerpoConico2 && r.fondoTanque === 'CONICO') ? lv('Diámetro del fondo del cono (m)', r.diametroFondoCono) : '',
     res.diametroEquiv ? lv('Diámetro equivalente (m)', res.diametroEquiv) : '',
     lv('Altura útil (m)', r.alturaUtil,      'Altura total (m)', r.alturaTotal),
     lv('¿Lleva bafles?',  r.bafles,          'Área superficial (m²)', res.areaSuperficial),

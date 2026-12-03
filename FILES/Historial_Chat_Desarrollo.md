@@ -1464,6 +1464,74 @@ herramienta generó cada entrada.
 
 ---
 
+## 2026-12-03 10:36 — Reorganización de "2. CARACTERÍSTICAS DEL TANQUE": perfil, fondos y cuerpo cónico
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** reorganizar la sección "2. CARACTERÍSTICAS DEL TANQUE" con cinco puntos: (a) renombrar
+"Tipo de tanque" a "Perfil transversal"; (b) añadir la opción "Toriesférico" al fondo del tanque,
+con su representación gráfica; (c) añadir "Geometría del cuerpo principal" (Cilíndrico vertical /
+Cónico), con diámetro superior/inferior para el caso cónico, su representación gráfica y su efecto
+en la relación diámetro de propela/diámetro de tanque (Rp) de la sección de ubicación de la propela;
+(d) mostrar los campos calculados de esta sección con dos cifras decimales; (e) actualizar este
+historial.
+
+**Análisis realizado:**
+- Se revisó `index.html` (sección 2), `calculator.js` (cálculo de tanque, Rp y listeners de
+  alternancia de campos), `diagram.js` (diagrama de elevación y vista superior) y `agitator_geometry.js`
+  (posición de propelas) para entender cómo el diámetro del tanque, el fondo cónico existente y la
+  posición de cada propela se combinaban hoy en el cálculo de Rp y en el dibujo del tanque.
+- Se identificó que el fondo cónico ya existente (`fondoConico`/`alturaCono`/`diametroFondoCono`)
+  podía generalizarse junto con el nuevo fondo toriesférico y el nuevo cuerpo cónico bajo un mismo
+  modelo de "perfil de diámetro vs. altura", evitando triplicar la lógica de volumen/diagrama.
+
+**Cambios implementados:**
+- Nuevo módulo compartido `tank_shape.js` (cargado antes de `diagram.js` y `calculator.js`) con
+  `readCircularTankShape()`, `tankDiameterProfile()`, `diameterAtHeight()` y `tankVolumeAtHeight()`:
+  centraliza la geometría del tanque circular (cuerpo cilíndrico o cónico; fondo plano, cónico o
+  toriesférico) en un único perfil de puntos `{altura, diámetro}`, usado tanto por `calculator.js`
+  como por `diagram.js`. El fondo toriesférico se aproxima como un casquete esférico (muestreado en
+  20 segmentos) definido únicamente por su altura; el volumen se integra sumando volúmenes de
+  frustum entre muestras consecutivas del perfil (fórmula que también reproduce exactamente el
+  cilindro y el cono ya existentes, sin cambiar sus resultados previos).
+- `index.html`: la etiqueta "Tipo de tanque" pasó a "Perfil transversal" (mismos `id`/`name`, sin
+  romper compatibilidad). Se añadió la opción "Toriesférico" a "Fondo del tanque" (con su propio
+  campo "Altura del fondo toriesférico" y nota de validación), y una nueva sección "Geometría del
+  cuerpo principal" (Cilíndrico vertical / Cónico) con los campos "Diámetro superior" / "Diámetro
+  inferior" para el caso cónico (mutuamente excluyente con el fondo conformado: al elegir cuerpo
+  cónico el fondo queda forzado a plano, ya que el cuerpo ya cierra en el diámetro inferior).
+- `calculator.js`: `calculate()` reescribe el bloque de tanque usando el perfil compartido (área
+  superficial evaluada al nivel de líquido, volumen útil por integración del perfil); nueva función
+  `updateTankFieldVisibility()` centraliza el show/hide de los grupos de campos (perfil, cuerpo,
+  fondo); el cálculo de Rp por propela ahora usa el diámetro del tanque a la altura real de cada
+  propela (`geometry.positions`) en vez de un diámetro nominal constante, aplicando así la forma del
+  tanque (cónico o con fondo conformado) a la relación propela/tanque. Se añadieron validaciones y
+  notas de advertencia para las nuevas combinaciones de dimensiones inválidas.
+- `diagram.js`: `_diagRenderPanel()` se generalizó para dibujar el contorno del tanque (y su
+  `clipPath` de líquido/bafles) a partir del mismo perfil de alturas/diámetros, soportando de forma
+  uniforme el tanque plano, cónico, toriesférico y de cuerpo cónico (incluye anotaciones "Hc/Øf" para
+  el fondo cónico y "Hf" para el toriesférico, y un rótulo de diámetro superior/inferior para el
+  cuerpo cónico). La vista superior añade un círculo punteado interior cuando el diámetro de la base
+  difiere del diámetro superior (cuerpo cónico o fondo conformado).
+- `records.js` y `offer.js`: se extendió la captura/restauración/exportación (Excel y XML de
+  respaldo) y el mapa de variables de la oferta Word con `geometriaCuerpo`, `diametroSuperior`,
+  `diametroInferior` y `alturaTorisferico`, manteniendo compatibilidad con registros antiguos (sin
+  estos campos se asume cuerpo cilíndrico y fondo plano).
+- Formato de los campos calculados de la sección 2 (`areaSuperficial`, `volumenUtil`,
+  `diametroEquiv`) a dos cifras decimales (antes 4, 4 y 3 respectivamente).
+- `FILES/Variables_Plantilla_Cotizacion.md`: se documentaron `geometria_cuerpo`, `diametro_superior`,
+  `diametro_inferior` y `altura_fondo_torisferico`, y se completaron `fondo_tanque`, `altura_cono` y
+  `diametro_fondo_cono` (ya existían en código pero no estaban documentados).
+
+**Validación:** revisión manual de la geometría (fórmulas de casquete esférico y frustum
+verificadas analíticamente contra los casos límite cilindro/cono ya existentes) y de la consistencia
+de los nuevos `id`/`name` entre `index.html`, `calculator.js`, `diagram.js`, `records.js` y
+`offer.js`. No se contó con Node.js en el entorno de la sesión para ejecutar pruebas automatizadas
+ni un navegador para renderizar el diagrama; se recomienda una verificación visual en el navegador
+real antes de publicar.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

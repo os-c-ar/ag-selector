@@ -92,24 +92,22 @@ function _diagRenderPanel(E, ctx) {
     props, propH, clearance,
     mTop, mH, mW,
     widthLabel, showPositions, showTitle,
-    fondoConico, alturaCono, diametroFondoCono,
+    profile, panelId,
+    shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
   } = ctx;
 
   const bafW = Math.max(bafRefDim * 0.08 * sc, 5);
   const tf = `font-family="Segoe UI,sans-serif" font-size="13" fill="${_DIAG_DIM}"`;
-  const coneTopY = fondoConico ? Y(alturaCono) : tBot;
-  const coneBottomHalf = fondoConico ? diametroFondoCono * sc / 2 : 0;
-  const tankPath = fondoConico
-    ? `M ${tX} ${tY} L ${tX + tW} ${tY} L ${tX + tW} ${coneTopY} L ${cx + coneBottomHalf} ${tBot} L ${cx - coneBottomHalf} ${tBot} L ${tX} ${coneTopY} Z`
-    : null;
-  const diameterAtHeight = height => fondoConico && height < alturaCono
-    ? diametroFondoCono + (bafRefDim - diametroFondoCono) * Math.max(0, height) / alturaCono
-    : bafRefDim;
-  const liquidHalfWidth = diameterAtHeight(alturaUtil) * sc / 2;
+  const clipId = `tankInteriorClip_${panelId}`;
 
-  if (fondoConico) {
-    E.push(`<defs><clipPath id="tankInteriorClip"><path d="${tankPath}"/></clipPath></defs>`);
-  }
+  const diamAt = h => diameterAtHeight(profile, h);
+  const leftPts  = [...profile].reverse().map(p => ({ x: cx - diamAt(p.h) * sc / 2, y: Y(p.h) }));
+  const rightPts = profile.map(p => ({ x: cx + diamAt(p.h) * sc / 2, y: Y(p.h) }));
+  const tankPath = 'M ' + [...leftPts, ...rightPts].map(p => `${p.x} ${p.y}`).join(' L ') + ' Z';
+  const bottomHalf = profile[0].d * sc / 2;
+  const liquidHalfWidth = diamAt(alturaUtil) * sc / 2;
+
+  E.push(`<defs><clipPath id="${clipId}"><path d="${tankPath}"/></clipPath></defs>`);
 
   if (showTitle) {
     E.push(`<text x="${cx}" y="${tY - 26}" text-anchor="middle"
@@ -121,20 +119,20 @@ function _diagRenderPanel(E, ctx) {
   const airH = liquidY - tY;
   if (airH > 1) {
     E.push(`<rect x="${tX + 2}" y="${tY + 2}" width="${tW - 4}" height="${airH - 2}"
-      fill="url(#airPat)"${fondoConico ? ' clip-path="url(#tankInteriorClip)"' : ''}/>`);
+      fill="url(#airPat)" clip-path="url(#${clipId})"/>`);
   }
 
   /* Liquid fill */
   E.push(`<rect x="${tX + 2}" y="${liquidY}" width="${tW - 4}"
-    height="${tBot - liquidY - 2}" fill="url(#liqGr)"${fondoConico ? ' clip-path="url(#tankInteriorClip)"' : ''}/>`);
+    height="${tBot - liquidY - 2}" fill="url(#liqGr)" clip-path="url(#${clipId})"/>`);
 
   /* Baffles */
   if (bafles && alturaUtil > 0) {
     const bfH = tBot - liquidY;
     E.push(`<rect x="${tX + 2}"          y="${liquidY}" width="${bafW}" height="${bfH}"
-      fill="#94a3b8" rx="2"${fondoConico ? ' clip-path="url(#tankInteriorClip)"' : ''}/>`);
+      fill="#94a3b8" rx="2" clip-path="url(#${clipId})"/>`);
     E.push(`<rect x="${tX + tW - bafW - 2}" y="${liquidY}" width="${bafW}" height="${bfH}"
-      fill="#94a3b8" rx="2"${fondoConico ? ' clip-path="url(#tankInteriorClip)"' : ''}/>`);
+      fill="#94a3b8" rx="2" clip-path="url(#${clipId})"/>`);
   }
 
   /* Shaft */
@@ -169,21 +167,22 @@ function _diagRenderPanel(E, ctx) {
   });
 
   /* Tank outline */
-  if (fondoConico) {
-    E.push(`<path d="${tankPath}" fill="none" stroke="${_DIAG_NAVY}" stroke-width="2.5"/>`);
-    E.push(`<line x1="${cx - coneBottomHalf}" y1="${tBot}" x2="${cx + coneBottomHalf}" y2="${tBot}"
+  E.push(`<path d="${tankPath}" fill="none" stroke="${_DIAG_NAVY}" stroke-width="2.5"/>`);
+  if (bottomHalf > 0.6) {
+    E.push(`<line x1="${cx - bottomHalf}" y1="${tBot}" x2="${cx + bottomHalf}" y2="${tBot}"
       stroke="${_DIAG_NAVY}" stroke-width="4.5" stroke-linecap="square"/>`);
-    E.push(`<text x="${cx}" y="${Y(alturaCono / 2) + 4}" text-anchor="middle"
+  }
+  if (shapeKind === 'CONE') {
+    E.push(`<text x="${cx}" y="${Y(shapeHeight / 2) + 4}" text-anchor="middle"
       font-family="Segoe UI,sans-serif" font-size="10" font-weight="700" fill="${_DIAG_NAVY}">
-      Hc ${alturaCono.toFixed(2)} m</text>`);
+      Hc ${shapeHeight.toFixed(2)} m</text>`);
     E.push(`<text x="${cx}" y="${tBot - 5}" text-anchor="middle"
       font-family="Segoe UI,sans-serif" font-size="9" fill="${_DIAG_NAVY}">
-      Øf ${diametroFondoCono.toFixed(2)} m</text>`);
-  } else {
-    E.push(`<rect x="${tX}" y="${tY}" width="${tW}" height="${tBot - tY}"
-      fill="none" stroke="${_DIAG_NAVY}" stroke-width="2.5"/>`);
-    E.push(`<line x1="${tX}" y1="${tBot}" x2="${tX + tW}" y2="${tBot}"
-      stroke="${_DIAG_NAVY}" stroke-width="4.5" stroke-linecap="square"/>`);
+      Øf ${shapeBottomDiam.toFixed(2)} m</text>`);
+  } else if (shapeKind === 'DOME') {
+    E.push(`<text x="${cx}" y="${Y(shapeHeight / 2) + 4}" text-anchor="middle"
+      font-family="Segoe UI,sans-serif" font-size="10" font-weight="700" fill="${_DIAG_NAVY}">
+      Hf ${shapeHeight.toFixed(2)} m</text>`);
   }
 
   /* Liquid level line */
@@ -205,13 +204,13 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<text x="${cx}" y="${botArrY + 14}" ${tf} text-anchor="middle">${widthLabel}</text>`);
 
   if (showPositions) {
-    const bottomEdge = fondoConico ? cx - coneBottomHalf : tX;
+    const bottomEdge = cx - bottomHalf;
     props.forEach((pp, i) => {
       const h = propH[i];
       if (!pp.active || h === null || h === undefined) return;
       const py = Y(h);
       const lx = tX - 18 - i * 14;
-      const propEdge = cx - diameterAtHeight(h) * sc / 2;
+      const propEdge = cx - diamAt(h) * sc / 2;
       const col = _DIAG_PROPCOLS[i];
       E.push(`<line x1="${lx - 3}" y1="${py}" x2="${propEdge}" y2="${py}"
         stroke="${col}" stroke-width="1" stroke-dasharray="3,3"/>`);
@@ -267,10 +266,6 @@ function drawTankDiagram() {
   const alturaUtil  = parseFloat(document.getElementById('alturaUtil').value)  || 0;
   const alturaTotal = parseFloat(document.getElementById('alturaTotal').value) || 0;
   const bafles      = document.querySelector('input[name="bafles"]:checked')?.value === 'SI';
-  const fondoConico = tipoTanque === 'CIRCULAR' &&
-    document.querySelector('input[name="fondoTanque"]:checked')?.value === 'CONICO';
-  const alturaCono = parseFloat(document.getElementById('alturaCono').value);
-  const diametroFondoCono = parseFloat(document.getElementById('diametroFondoCono').value);
 
   /* Propeller data [0]=P1 (bottom) … [3]=P4 (top) */
   const props = [1, 2, 3, 4].map(n => {
@@ -294,17 +289,27 @@ function drawTankDiagram() {
   }
 
   if (tipoTanque === 'CIRCULAR') {
-    const tankDiam = parseFloat(document.getElementById('diametro').value) || 0;
-    if (alturaUtil <= 0 || alturaTotal <= 0 || tankDiam <= 0 ||
-        (fondoConico && !(alturaCono > 0 && alturaCono <= alturaTotal &&
-          alturaUtil <= alturaTotal &&
-          diametroFondoCono >= 0 && diametroFondoCono < tankDiam))) {
-      _diagEmpty(svg);
-      return;
+    const shape = readCircularTankShape();
+    const tankDiam = shape.diamTop;
+    let valid = alturaUtil > 0 && alturaTotal > 0 && tankDiam > 0;
+    if (shape.bodyConico) {
+      valid = valid && shape.diamBottom >= 0 && shape.diamBottom < shape.diamTop;
+    } else if (shape.fondo === 'CONICO') {
+      valid = valid && shape.shapeHeight > 0 && shape.shapeHeight <= alturaTotal &&
+        shape.shapeBottomDiam >= 0 && shape.shapeBottomDiam < tankDiam;
+    } else if (shape.fondo === 'TORISFERICO') {
+      valid = valid && shape.shapeHeight > 0 && shape.shapeHeight <= alturaTotal &&
+        shape.shapeHeight <= tankDiam / 2 + 1e-9;
     }
+    if (!valid) { _diagEmpty(svg); return; }
+
+    const profile = tankDiameterProfile(shape, alturaTotal);
+    const shapeKind = shape.bodyConico ? null :
+      (shape.fondo === 'CONICO' ? 'CONE' : (shape.fondo === 'TORISFERICO' ? 'DOME' : null));
     _drawCircularDiagram(svg, {
       alturaUtil, alturaTotal, bafles, props, clearance, propH,
-      activePropNames, tankDiam, fondoConico, alturaCono, diametroFondoCono,
+      activePropNames, profile, tankDiam, diamBottom: shape.diamBottom, bodyConico: shape.bodyConico,
+      shapeKind, shapeHeight: shape.shapeHeight, shapeBottomDiam: shape.shapeBottomDiam,
     });
     return;
   }
@@ -334,7 +339,8 @@ function _diagEmpty(svg) {
 function _drawCircularDiagram(svg, p) {
   const {
     alturaUtil, alturaTotal, bafles, props, clearance, propH,
-    activePropNames, tankDiam, fondoConico = false, alturaCono = 0, diametroFondoCono = 0,
+    activePropNames, profile, tankDiam, diamBottom = tankDiam, bodyConico = false,
+    shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
   } = p;
 
   const W = 580, H = 440;
@@ -355,21 +361,30 @@ function _drawCircularDiagram(svg, p) {
 
   const E = [_diagDefs()];
 
+  const widthLabel = bodyConico
+    ? `Ø sup ${tankDiam.toFixed(2)} m / Ø inf ${diamBottom.toFixed(2)} m`
+    : `Ø ${tankDiam.toFixed(2)} m`;
+
   _diagRenderPanel(E, {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: tankDiam,
     props, propH, clearance,
     mTop, mH, mW,
-    widthLabel: `Ø ${tankDiam.toFixed(2)} m`,
+    widthLabel,
     showPositions: true, showTitle: null,
-    fondoConico, alturaCono, diametroFondoCono,
+    profile, panelId: 'c',
+    shapeKind, shapeHeight, shapeBottomDiam,
   });
 
   _diagHeightAnnotations(E, tX, tW, tY, tBot, liquidY, alturaUtil, alturaTotal);
 
+  const caption = bodyConico ? 'Tanque de cuerpo cónico'
+    : shapeKind === 'CONE' ? 'Tanque cilíndrico con fondo cónico'
+    : shapeKind === 'DOME' ? 'Tanque cilíndrico con fondo toriesférico'
+    : 'Tanque cilíndrico';
   E.push(`<text x="${cx}" y="${tBot + 52}"
     text-anchor="middle" font-size="13" fill="${_DIAG_NAVY}" font-weight="600"
-    font-family="Segoe UI,sans-serif">${fondoConico ? 'Tanque cilíndrico con fondo cónico' : 'Tanque cilíndrico'}</text>`);
+    font-family="Segoe UI,sans-serif">${caption}</text>`);
 
   _diagLegend(E, W - MR + 12, MT, props, activePropNames);
 
@@ -411,6 +426,7 @@ function _drawSquareDiagram(svg, p) {
     mTop, mH, mW,
     widthLabel: `Ancho = Longitud = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: null,
+    profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'sq',
   });
 
   _diagHeightAnnotations(E, tX, tW, tY, tBot, liquidY, alturaUtil, alturaTotal);
@@ -480,6 +496,7 @@ function _drawRectangularDiagram(svg, p) {
     mTop, mH, mW: mW1,
     widthLabel: `Ancho = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: 'VISTA FRONTAL (ANCHO)',
+    profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'r1',
   });
 
   _diagRenderPanel(E, {
@@ -489,6 +506,7 @@ function _drawRectangularDiagram(svg, p) {
     mTop, mH, mW: mW2,
     widthLabel: `Longitud = ${longitud.toFixed(2)} m`,
     showPositions: false, showTitle: 'VISTA LATERAL (LONGITUD)',
+    profile: [{ h: 0, d: longitud }, { h: alturaTotal, d: longitud }], panelId: 'r2',
   });
 
   /* Shared height dimension, anchored to the right edge of panel 2 */
@@ -551,10 +569,11 @@ function drawTankTopView() {
   const activePropNames = props.map((p, i) => p.active ? `P${i + 1}` : null).filter(Boolean);
 
   if (tipoTanque === 'CIRCULAR') {
-    const tankDiam = parseFloat(document.getElementById('diametro').value) || 0;
+    const shape = readCircularTankShape();
+    const tankDiam = shape.diamTop;
     if (tankDiam <= 0 || alturaTotal <= 0) { _diagEmpty(svg); return; }
     const sc = _diagElevationScale('CIRCULAR', alturaTotal, tankDiam, 0, 0);
-    _drawCircularTopView(svg, { tankDiam, bafles, props, activePropNames, sc });
+    _drawCircularTopView(svg, { tankDiam, diamBottom: shape.diamBottom, bafles, props, activePropNames, sc });
     return;
   }
 
@@ -580,7 +599,7 @@ function _diagPropCirclesTop(E, cx, cy, props, sc) {
   });
 }
 
-function _drawCircularTopView(svg, { tankDiam, bafles, props, activePropNames, sc }) {
+function _drawCircularTopView(svg, { tankDiam, diamBottom = tankDiam, bafles, props, activePropNames, sc }) {
   /* Fixed canvas matching the circular/square elevation box, so both SVGs render at the same CSS scale. */
   const W = 580, H = 440, ML = 90, MR = 150, MT = 55, MB = 62;
   const drawW = W - ML - MR, drawH = H - MT - MB;
@@ -594,6 +613,14 @@ function _drawCircularTopView(svg, { tankDiam, bafles, props, activePropNames, s
   /* Tank wall */
   E.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#liqGr)"
     stroke="${_DIAG_NAVY}" stroke-width="2.5"/>`);
+
+  /* Inner dashed circle: diameter at the tank's lowest point, when it differs
+     from the top rim (conical body or shaped bottom narrower than the wall). */
+  if (diamBottom > 0 && Math.abs(diamBottom - tankDiam) > 0.005) {
+    const rInner = (diamBottom * sc) / 2;
+    E.push(`<circle cx="${cx}" cy="${cy}" r="${rInner}" fill="none"
+      stroke="${_DIAG_NAVY}" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>`);
+  }
 
   /* Baffles – 4 equally spaced radial plates */
   if (bafles) {
