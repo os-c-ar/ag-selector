@@ -537,8 +537,25 @@ async function _clientsTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory with the current disk content before
+     marking the handle as synced (R-ARQ-02). */
+  const text = await NFS_HANDLES.readText(handle);
+  try {
+    const parsed = text.trim() ? JSON.parse(text) : null;
+    if (parsed && Array.isArray(parsed.contacts)) {
+      NFS_CLIENTS.importObject(parsed);
+      _clientsRefreshFilter();
+      _clientsRefreshHeaderList();
+      clientsRenderTable();
+    }
+  } catch (e) {
+    alert('El archivo vinculado de Clientes no es un JSON válido. Se conservan los datos actuales en memoria.');
+    return;
+  }
+
   NFS_CLIENTS.setFileHandle(handle);
-  NFS_CLIENTS.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_CLIENTS.markSynced(text);
   _clientsUpdateFileStatus();
 }
 

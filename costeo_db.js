@@ -845,8 +845,21 @@ async function _costPartsTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory with the current disk content before
+     marking the handle as synced (R-ARQ-02). */
+  const text = await NFS_HANDLES.readText(handle);
+  if (text.trim()) {
+    try {
+      NFS_COSTEO_DB.importJSON(text);
+      _renderCostPartsTable();
+    } catch (err) {
+      alert('El archivo vinculado de Partes de costeo no es un JSON válido (se conservan los datos actuales en memoria):\n' + err.message);
+    }
+  }
+
   NFS_COSTEO_DB.setFileHandle(handle);
-  NFS_COSTEO_DB.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_COSTEO_DB.markSynced(text);
   _costPartsUpdateFileStatus();
 }
 

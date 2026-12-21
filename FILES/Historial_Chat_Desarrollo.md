@@ -1758,6 +1758,63 @@ puntualmente con un nombre de tanque o proceso que contenga caracteres como `<`,
 
 ---
 
+## 2026-12-21 15:32 — R-ARQ-02: reconexión real desde disco en los 6 módulos legados (inicia Fase 1)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar el primer punto de Fase 1, R-ARQ-02: corregir la reconexión automática
+de archivo al arranque en los 6 módulos legados (`database.js`, `clients.js`, `staff.js`,
+`materials.js`, `records.js`, `costeo_db.js`) para que lean, validen e hidraten en memoria el
+contenido real del archivo en disco antes de marcarlo como sincronizado (`markSynced`).
+
+**Análisis realizado:**
+- Cada módulo expone una función `_xxxTryAutoReconnect()` ejecutada en `DOMContentLoaded`, que
+  recupera el `handle` persistido (`NFS_HANDLES.load`), confirma permiso y leía el texto del archivo
+  solo para pasarlo a `markSynced(text)` (que únicamente fija la línea base de comparación de
+  conflictos), sin parsear ni volcar ese contenido a la estructura en memoria/`localStorage`.
+- Esto difiere del flujo de vinculación manual (`xxxConnectFile()`) de los mismos módulos, que sí
+  lee, valida (`JSON.parse` + verificación de forma) e hidrata los datos (`loadFromObject`,
+  `importObject`, `importJSON`, según el módulo) antes de marcar sincronizado.
+- Efecto del bug: al reabrir la app con un archivo ya vinculado en una sesión anterior, si ese
+  archivo fue modificado por otro usuario/equipo mientras tanto, la app seguía mostrando los datos
+  cacheados viejos pero quedaba marcada internamente como sincronizada con el contenido nuevo del
+  disco, pudiendo enmascarar conflictos de escritura reales en guardados posteriores.
+- Los módulos `propellers.js`, `standard_agitators.js` y `dblink.js` ya seguían el patrón correcto
+  (hidratar antes de marcar sincronizado) y sirvieron de referencia para esta corrección.
+
+**Cambios implementados** (mismo patrón en los 6 archivos, replicando la lógica de validación ya
+usada en cada `xxxConnectFile()` manual):
+- `database.js` → `_dbTryAutoReconnect()`: parsea el JSON, valida `Array.isArray(parsed.procesos)`,
+  llama a `NFS_DB.loadFromObject(parsed)` y `_dbRenderTable()` antes de `markSynced`.
+- `clients.js` → `_clientsTryAutoReconnect()`: valida `Array.isArray(parsed.contacts)`, llama a
+  `NFS_CLIENTS.importObject(parsed)` y refresca filtro/lista de encabezado/tabla.
+- `staff.js` → `staffTryAutoReconnect()`: usa `NFS_STAFF.importObject(parsed)` (lanza si no es válido)
+  y refresca filtro/lista de encabezado/tabla.
+- `materials.js` → `_materialsTryAutoReconnect()`: usa `NFS_MATERIALS.importJSON(text)` y refresca
+  tabla y datalist de categorías.
+- `records.js` → `_recTryAutoReconnect()`: valida `Array.isArray(parsed)`, llama a
+  `NFS_RECORDS.importObject(parsed)` y refresca tabla/badge.
+- `costeo_db.js` → `_costPartsTryAutoReconnect()`: usa `NFS_COSTEO_DB.importJSON(text)` y refresca la
+  tabla de partes de costeo.
+- En todos los casos: si el JSON es inválido/con forma inesperada, se muestra un `alert()` explicando
+  que se conservan los datos actuales en memoria (mismo criterio de R-PRG-02c), en vez de fallar o
+  corromper silenciosamente el estado.
+
+**Implicaciones:** al reabrir la app con un archivo ya vinculado, ahora sí se reflejan los cambios
+reales hechos en disco desde la última sesión (por ejemplo, por otro usuario en una carpeta
+compartida), y la línea base de sincronización (`markSynced`) corresponde al contenido que
+efectivamente se cargó en memoria, evitando falsos negativos/positivos en la detección de conflictos
+de escritura.
+
+**Validación:** revisión manual de los 6 módulos, confirmando que cada reconexión automática replica
+exactamente la validación y las llamadas de refresco de UI de su vinculación manual equivalente. No
+se contó con Node.js ni navegador en el entorno de la sesión — se recomienda verificar en el
+navegador real: vincular cada archivo manualmente, cerrar y reabrir la app (o recargar), y confirmar
+que los datos mostrados correspondan al contenido actual del archivo en disco, incluyendo el caso de
+editar el archivo externamente entre una sesión y otra.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

@@ -1025,8 +1025,24 @@ async function _recTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory with the current disk content before
+     marking the handle as synced (R-ARQ-02). */
+  const text = await NFS_HANDLES.readText(handle);
+  try {
+    const parsed = text.trim() ? JSON.parse(text) : null;
+    if (Array.isArray(parsed)) {
+      NFS_RECORDS.importObject(parsed);
+      _recRenderTable();
+      _recRenderBadge();
+    }
+  } catch (e) {
+    alert('El archivo vinculado de Historial de selecciones no es un JSON válido. Se conservan los datos actuales en memoria.');
+    return;
+  }
+
   NFS_RECORDS.setFileHandle(handle);
-  NFS_RECORDS.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_RECORDS.markSynced(text);
   _recUpdateFileStatus();
 }
 

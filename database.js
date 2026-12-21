@@ -494,8 +494,24 @@ async function _dbTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory/localStorage with the current disk
+     content before marking the handle as synced (R-ARQ-02): otherwise the
+     app kept showing stale cached data while believing it matched the file. */
+  const text = await NFS_HANDLES.readText(handle);
+  try {
+    const parsed = text.trim() ? JSON.parse(text) : null;
+    if (parsed && Array.isArray(parsed.procesos)) {
+      NFS_DB.loadFromObject(parsed);
+      _dbRenderTable();
+    }
+  } catch (e) {
+    alert('El archivo vinculado de Base de datos no es un JSON válido. Se conservan los datos actuales en memoria.');
+    return;
+  }
+
   NFS_DB.setFileHandle(handle);
-  NFS_DB.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_DB.markSynced(text);
   _dbUpdateFileStatus();
 }
 

@@ -440,8 +440,25 @@ async function staffTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory with the current disk content before
+     marking the handle as synced (R-ARQ-02). */
+  const text = await NFS_HANDLES.readText(handle);
+  try {
+    if (text.trim()) {
+      const parsed = JSON.parse(text);
+      if (!NFS_STAFF.importObject(parsed)) throw new Error('El archivo no contiene un arreglo "staff" válido.');
+      staffRefreshFilter();
+      staffRefreshHeaderList();
+      staffRenderTable();
+    }
+  } catch (e) {
+    alert('El archivo vinculado de Elaboradores no es un JSON válido. Se conservan los datos actuales en memoria.');
+    return;
+  }
+
   NFS_STAFF.setFileHandle(handle);
-  NFS_STAFF.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_STAFF.markSynced(text);
   staffUpdateFileStatus();
 }
 

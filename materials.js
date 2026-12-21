@@ -1038,8 +1038,22 @@ async function _materialsTryAutoReconnect() {
   if (!handle) return;
   const ok = await NFS_HANDLES.ensurePermission(handle);
   if (!ok) return;
+
+  /* Read, validate and hydrate memory with the current disk content before
+     marking the handle as synced (R-ARQ-02). */
+  const text = await NFS_HANDLES.readText(handle);
+  if (text.trim()) {
+    try {
+      NFS_MATERIALS.importJSON(text);
+      _renderMaterialsTable();
+      _populateMaterialCategoryDatalist();
+    } catch (err) {
+      alert('El archivo vinculado de Materiales no es un JSON válido (se conservan los datos actuales en memoria):\n' + err.message);
+    }
+  }
+
   NFS_MATERIALS.setFileHandle(handle);
-  NFS_MATERIALS.markSynced(await NFS_HANDLES.readText(handle));
+  NFS_MATERIALS.markSynced(text);
   _materialsUpdateFileStatus();
 }
 
