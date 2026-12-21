@@ -5,6 +5,11 @@ Thumbs.db
 .tmp_docx_out/
 .tmp_docx_template/
 
+# Node.js dependencies (installed locally when running `npm test`; none of
+# the app's production code requires them, only the test tooling/devDeps).
+node_modules/
+package-lock.json
+
 # Live application databases (mutable runtime data, not versioned).
 # Still present on disk for the app to link to; just excluded from git history.
 FILES/DATABASE/

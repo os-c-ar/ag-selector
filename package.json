@@ -1,0 +1,21 @@
+{
+  "name": "ag_selector",
+  "version": "1.0.0",
+  "description": "",
+  "main": "agitator_geometry.js",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/os-c-ar/ag-selector.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/os-c-ar/ag-selector/issues"
+  },
+  "homepage": "https://github.com/os-c-ar/ag-selector#readme"
+}

@@ -1871,6 +1871,54 @@ confirmar que se muestra el estado de advertencia y se adopta la versión extern
 sobreescribirla.
 
 ---
+### 2026-12-21 16:45 — R-PRG-01: suite de pruebas automatizadas con `node --test` + instalación de Node.js
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Novedad de entorno:** se instaló Node.js LTS (`v26.15.1`, npm `11.21.3`) en la máquina del usuario vía
+`winget install OpenJS.NodeJS.LTS` (antes no estaba disponible en absoluto, ni siquiera fuera de esta
+sesión). Se ajustó además la política de ejecución de PowerShell a `RemoteSigned` para el usuario actual
+(`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`), permitiendo usar `npm` directamente. Esto habilita
+por primera vez verificación sintáctica real (`node --check`) y ejecución de pruebas automatizadas en el
+flujo de trabajo de este proyecto.
+
+**Qué se implementó:** una suite ligera de pruebas con el runner nativo `node --test` (sin dependencias de
+producción nuevas), ubicada en `test/`:
+- `test/helpers/load-scripts.js`: un cargador basado en el módulo `vm` de Node que ejecuta los `*.js` del
+  navegador dentro de un sandbox con un `document`/`localStorage` mínimos (stubs), permitiendo probar las
+  funciones puras de cada archivo sin necesidad de jsdom ni de un navegador real. Soporta precargar
+  múltiples archivos en el mismo contexto (respetando el orden de carga de `index.html`) y sembrar valores
+  de un DOM falso para los pocos casos que sí leen/escriben elementos por id.
+- `test/calculator.test.js`: `viscosityFactor`, `propellerFlow`, `propellerPower`, `selectMotor`,
+  `checkIntensity`, `fmt`.
+- `test/shaft.test.js`: `linInterp`, `tubeData`, `standardShaftSize`, `solveShaftDiam` (incluye una prueba
+  que verifica que la raíz hallada satisface la ecuación de diseño original).
+- `test/og_shaft.test.js`: `ogMaterialLimits`, `ogFmtInch`, `ogParseNum`, `ogPipeSizes`, y una prueba de
+  integración de `calculateOG()` que reproduce **exactamente** el caso de referencia de la hoja "Eje " de
+  `FILES/Cálculo del eje agitador_.xlsx` (P=0.75kW, N=90rpm, una propela con L=2.5m/fH=2/D=1000mm, material
+  SS 316): `TQmax=79.577 N·m`, `Mmax=120.00 N·m`, `ds(shear)=0.02607 m`, `ds(tensile)=0.02819 m` — los 4
+  valores coinciden con las celdas del Excel original hasta el redondeo mostrado en pantalla.
+- `test/costeo.test.js`: `_categoryLabel`, `_safeMargin`, `_cstFieldNum`, `_cstMoneyFmt` (`costeo_db.js` +
+  `costeo.js`, cargando también `persist.js` porque `costeo_db.js` ya depende de `createSyncedStore()`
+  desde R-ARQ-03).
+- `test/coding.test.js`: `codParseNum`.
+- `package.json`: `"test": "node --test test/"`.
+
+**Alcance y limitaciones:** se cubrieron las funciones genuinamente *puras* (sin lectura/escritura de DOM)
+de `calculator.js`, `shaft.js`, `og_shaft.js` y `coding.js`, más un caso de integración de `calculateOG()`
+usando un DOM simulado mínimo. Las funciones fuertemente acopladas a la UI (`calculateShaft()`,
+`buildAgitatorCode()`, `calculateCosteo()`, etc.) **no** se probaron directamente — extenderles cobertura
+requeriría una librería de DOM más completa (p. ej. `jsdom`) o refactorizarlas para separar cálculo de
+renderizado, lo cual queda fuera de alcance de este punto y podría abordarse en una fase posterior si se
+decide invertir en ello.
+
+**Validación:** `npm test` → 31/31 pruebas pasan. Se verificó también `node --check` sobre los 8 archivos
+tocados en R-ARQ-02/R-ARQ-03 y sobre los nuevos archivos de prueba, todos sin errores de sintaxis. Se
+agregó `node_modules/` y `package-lock.json` a `.gitignore` (la librería `xlsx` usada únicamente para leer
+los valores de referencia del Excel durante el desarrollo de las pruebas se instaló de forma temporal con
+`--no-save` y no quedó como dependencia del proyecto).
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
