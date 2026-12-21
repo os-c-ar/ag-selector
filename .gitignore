@@ -9,5 +9,9 @@ Thumbs.db
 # Still present on disk for the app to link to; just excluded from git history.
 FILES/DATABASE/
 
+# Stray duplicate of the live records database that ended up versioned at
+# FILES/ root by mistake; the official copy lives in FILES/DATABASE/ above.
+FILES/registros.json
+
 # Generated memoria tecnica reports (output artifacts, not versioned).
 FILES/MEMORIA_TECNICA_*.html

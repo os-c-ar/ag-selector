@@ -1436,7 +1436,7 @@ verificará después de publicar. No se ejecutarán pruebas funcionales nuevas e
 
 Se recomienda estructurar el Plan de Mejoras en **4 fases incrementales sobre la rama `dev`** (sin tocar `main` hasta cerrar Fase 2):
 1. **Fase 0 — Saneamiento de repositorio y bugs inmediatos (rápida, bajo riesgo):** R-ARQ-01 (limpieza de Git y `.git/refs`), R-PRG-02 (`refreshCosteoCatalogSelectors`, nombre `partes_costeo.json`, validación JSON al vincular), R-PRG-03 (escape XSS en memoria de eje) y R-UX-01 (numeración de pestañas y `z-index` del botón flotante).
-2. **Fase 1 — Integridad de datos compartidos y red de seguridad de cálculos (bloqueante para beta):** R-ARQ-02 + R-ARQ-03 (reconexión real desde disco + adaptador único `createSyncedStore` con cola de escritura) y R-PRG-01 (suite `node --test` contra casos patrón de los Excel originales).
+2. **Fase 1 — Integridad de datos compartidos y red de seguridad de cálculos (bloqueante para beta):** R-ARQ-02 + R-ARQ-03 (reconexión real desde disco + adaptador único `createSyncedStore` con cola de escritura), R-PRG-01 (suite `node --test` contra casos patrón de los Excel originales) y, al cierre de la fase, **corroboración manual en navegador real de todos los cambios implementados en Fase 0 y Fase 1** (no validados funcionalmente durante su implementación por falta de Node.js/navegador en el entorno de la sesión).
 3. **Fase 2 — Coherencia funcional y compuertas de ingeniería (bloqueante para beta):** R-FUN-01 (porcentajes unificados en Costeo), R-FUN-02 (validaciones previas a exportar Word/Excel), R-FUN-03 (headers/footers en `.docx` + guía de variables), R-FUN-04 (definición `shaft.js` vs `og_shaft.js`) y R-UX-02 (impresión controlada).
 4. **Fase 3 — Desacoplamiento interno, ergonomía y trabajo offline (mejora continua):** R-ARQ-04 (estado numérico central), R-ARQ-05 (versionado uniforme de JSON), R-ARQ-06 (librerías locales offline), R-FUN-05/06 (buscadores en Historial/Partes, *dirty state*, botón "Nueva selección") y R-UX-03/04 (modales `<dialog>`, etiquetas `for`, diseño adaptable).
 
@@ -1665,6 +1665,48 @@ intactos. No se contó con Node.js ni navegador en el entorno de la sesión para
 recomienda verificar en el navegador real la numeración de pestañas, que el botón flotante ya no
 cubra los botones de los modales al abrirlos, y que el espacio inferior añadido no rompa el diseño
 en pantallas pequeñas.
+
+---
+
+## 2026-12-21 15:00 — Destrackear `FILES/registros.json` y añadir corroboración manual al cierre de Fase 1
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** ejecutar el último punto pendiente de Fase 0 (`FILES/registros.json` versionado por
+error en `FILES/` raíz, cuando la ubicación oficial es `FILES/DATABASE/registros.json`, ya excluida
+del repositorio) y, en paralelo, añadir al final de Fase 1 un punto de corroboración manual en
+navegador real de todo lo implementado en Fase 0 y Fase 1 (ninguno de los cambios de código de esas
+fases se ha podido probar funcionalmente todavía, por no contar con Node.js ni navegador en el
+entorno de esta sesión).
+
+**Análisis realizado:**
+- Se confirmó que `FILES/registros.json` está versionado en Git (`01239d1`) y que no es referenciado
+  por ningún módulo `.js` del proyecto (solo se resuelve la base de "Historial de selecciones" vía
+  `dblink.js` contra `FILES/DATABASE/registros.json`, ya ignorado desde antes).
+- Se verificó que ambos archivos existen en disco con tamaños y fechas distintas (`FILES/registros.json`:
+  49.935 bytes, 03-dic-2026; `FILES/DATABASE/registros.json`: 40.986 bytes, 23-oct-2026), confirmando
+  que son copias divergentes y no un enlace simbólico ni el mismo archivo duplicado por error de ruta.
+  No se intentó reconciliar su contenido en esta tarea: el destrackeo no modifica ni elimina ningún
+  archivo en disco, solo saca `FILES/registros.json` del índice de Git.
+
+**Cambios implementados:**
+- `git rm --cached FILES/registros.json`: el archivo permanece intacto en disco; deja de rastrearse
+  en Git.
+- `.gitignore`: se añadió la regla `FILES/registros.json` para que no vuelva a versionarse por
+  accidente en un futuro commit.
+- Sección "Síntesis para el próximo paso" (plan de 4 fases): se amplió la descripción de **Fase 1**
+  para incluir, como último punto de esa fase, la corroboración manual en navegador real de los
+  cambios de Fase 0 y Fase 1.
+
+**Corrección de una afirmación previa:** en la entrada anterior se indicó que con R-UX-01 "se cerró
+toda la Fase 0 salvo [`FILES/registros.json`]"; eso fue inexacto — **R-PRG-03** (escapar las
+interpolaciones HTML restantes en `generarMemoriaEje` de `og_shaft.js` y `buildReferenceTable` de
+`calculator.js`) también pertenece a Fase 0 y todavía no se ha implementado. Con el destrackeo de
+`FILES/registros.json`, el único punto de Fase 0 que queda pendiente es **R-PRG-03**.
+
+**Validación:** revisión manual de que `FILES/registros.json` sigue presente en disco tras el
+`git rm --cached` y de que no hay referencias de código a esa ruta. No se contó con Node.js ni
+navegador en el entorno de la sesión para pruebas adicionales.
 
 ---
 
