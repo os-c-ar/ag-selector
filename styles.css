@@ -412,7 +412,7 @@ body {
 .main-content {
   max-width: 1500px;
   margin: 20px auto;
-  padding: 0 20px 40px;
+  padding: 0 20px 88px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1676,7 +1676,7 @@ input:focus { outline: 2px solid var(--blue-mid); outline-offset: 1px; border-co
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 1500;
+  z-index: 900;
   min-height: 48px;
   padding: 10px 18px;
   border: 1px solid rgba(26, 122, 60, 0.75);

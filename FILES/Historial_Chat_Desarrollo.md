@@ -1630,6 +1630,44 @@ DATABASE…") y confirmar que ahora aparece una advertencia visible en vez de fa
 
 ---
 
+## 2026-12-21 14:55 — Numeración de pestañas, ítems vestigiales de "4. RESULTADOS" y z-index del botón flotante (R-UX-01)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar R-UX-01 de la auditoría del 25-nov-2026: corregir la numeración rota de la
+barra de pestañas (`④` duplicado en "Gradiente de Floculación" y "Decodificador"), la capitalización
+inconsistente ("AGITADORES ESTÁNDAR" en mayúsculas sostenidas frente al resto en Title Case), los
+ítems numéricos vestigiales de "4. RESULTADOS" (saltaban de "Longitud real del eje" a "6., 7., 8.,
+9." y luego "10.-13." sin que existiera un "5.", resabio de la numeración de filas del Excel
+original) y el `z-index` del botón flotante "Guardar selección", que quedaba clicable por encima de
+los 7 modales `modal-overlay`.
+
+**Cambios implementados:**
+- `index.html` (barra `.tab-nav`): renumerada la secuencia visible de `④` a `⑦` →
+  `④ Gradiente de Floculación`, `⑤ Decodificador`, `⑥ Agitadores Estándar` (capitalización alineada
+  con el resto de pestañas), `⑦ Codificación de partes`. No se tocaron los `id` (`tabBtn5`…`tabBtn8`)
+  ni los `onclick="switchTab(n)"`, solo el texto visible del botón.
+- `index.html` (sección "4. RESULTADOS"): se eliminaron los prefijos numéricos vestigiales `6.`, `7.`,
+  `8.`, `9.` de las etiquetas de campo y `10.`-`13.` de las tarjetas resumen, dejando las etiquetas
+  sin numerar (igual que el resto de campos de esa misma sección, p. ej. "Longitud real del eje:",
+  "Intensidad recomendada:", "Estado:"). No se tocaron los `id` de los campos ni la lógica de
+  `calculator.js` que los llena.
+- `styles.css`: `.btn-floating-save-sel` bajó su `z-index` de `1500` a `900` (por debajo de
+  `.modal-overlay` y `.actions-menu-list`, ambos en `1000`), de modo que ya no queda clicable encima
+  del fondo oscuro ni de los botones "Cerrar/Exportar" de los modales. `.main-content` aumentó su
+  `padding-bottom` de `40px` a `88px` como espacio de seguridad para que el botón flotante no tape
+  los últimos controles de cada pestaña.
+
+**Validación:** revisión manual confirmando que no quedaban referencias a los textos de pestaña
+antiguos (`④ Decodificador`, `⑤ AGITADORES ESTÁNDAR`) ni a los prefijos numéricos retirados, y que
+los `id`/`onclick` de los botones de pestaña y los `id` de los campos de "4. RESULTADOS" permanecen
+intactos. No se contó con Node.js ni navegador en el entorno de la sesión para pruebas visuales; se
+recomienda verificar en el navegador real la numeración de pestañas, que el botón flotante ya no
+cubra los botones de los modales al abrirlos, y que el espacio inferior añadido no rompa el diseño
+en pantallas pequeñas.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

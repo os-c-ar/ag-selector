@@ -128,9 +128,9 @@
     <button class="tab-btn" onclick="switchTab(3)" id="tabBtn3" >② Eje  (OG)</button>
     <button class="tab-btn" onclick="switchTab(4)" id="tabBtn4" >③ Costeo Agitador</button>
     <button class="tab-btn" onclick="switchTab(5)" id="tabBtn5">④ Gradiente de Floculación</button>
-    <button class="tab-btn" onclick="switchTab(6)" id="tabBtn6">④ Decodificador</button>
-    <button class="tab-btn" onclick="switchTab(7)" id="tabBtn7">⑤ AGITADORES ESTÁNDAR</button>
-    <button class="tab-btn" onclick="switchTab(8)" id="tabBtn8">⑥ Codificación de partes</button>
+    <button class="tab-btn" onclick="switchTab(6)" id="tabBtn6">⑤ Decodificador</button>
+    <button class="tab-btn" onclick="switchTab(7)" id="tabBtn7">⑥ Agitadores Estándar</button>
+    <button class="tab-btn" onclick="switchTab(8)" id="tabBtn8">⑦ Codificación de partes</button>
   </nav>
 
   <div id="page1" class="page-content">
@@ -620,7 +620,7 @@
           </div>
 
           <div class="form-row">
-            <label class="field-label">6. Nivel de agitación obtenido:</label>
+            <label class="field-label">Nivel de agitación obtenido:</label>
             <input type="text" id="nivelAgitacion" class="input-calc highlight-result" readonly />
           </div>
           <div class="form-row">
@@ -633,7 +633,7 @@
           </div>
 
           <div class="form-row">
-            <label class="field-label">7. Potencia requerida:</label>
+            <label class="field-label">Potencia requerida:</label>
             <input type="text" id="potenciaRequerida" class="input-calc highlight-result" readonly />
             <span class="unit">kW</span>
           </div>
@@ -645,12 +645,12 @@
           </div>
 
           <div class="form-row full-width">
-            <label class="field-label">8. Agitador seleccionado:</label>
+            <label class="field-label">Agitador seleccionado:</label>
             <input type="text" id="agitadorSeleccionado" class="input-calc highlight-result wide" readonly placeholder="Generado desde Codificación del Agitador" />
           </div>
 
           <div class="form-row full-width">
-            <label class="field-label">9. Motoreductor seleccionado:</label>
+            <label class="field-label">Motoreductor seleccionado:</label>
             <input type="text" id="motoreductorSeleccionado" class="input-value wide" placeholder="Especificar modelo del motoreductor" />
           </div>
 
@@ -658,19 +658,19 @@
 
         <div class="summary-grid" style="margin-top:16px">
           <div class="summary-item">
-            <div class="summary-label">10. CAUDAL RESULTANTE</div>
+            <div class="summary-label">CAUDAL RESULTANTE</div>
             <div class="summary-value"><span id="sumCaudal">–</span> <span class="summary-unit">m³/h</span></div>
           </div>
           <div class="summary-item">
-            <div class="summary-label">11. INTENSIDAD RESULTANTE</div>
+            <div class="summary-label">INTENSIDAD RESULTANTE</div>
             <div class="summary-value"><span id="sumIntensidad">–</span></div>
           </div>
           <div class="summary-item">
-            <div class="summary-label">12. RENOVACIONES/h</div>
+            <div class="summary-label">RENOVACIONES/h</div>
             <div class="summary-value"><span id="sumRenovaciones">–</span> <span class="summary-unit">vueltas/h</span></div>
           </div>
           <div class="summary-item">
-            <div class="summary-label">13. POTENCIA TOTAL REQUERIDA</div>
+            <div class="summary-label">POTENCIA TOTAL REQUERIDA</div>
             <div class="summary-value"><span id="sumPotencia">–</span> <span class="summary-unit">kW</span></div>
           </div>
         </div>
