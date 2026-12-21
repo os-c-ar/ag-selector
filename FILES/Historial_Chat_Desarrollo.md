@@ -1569,6 +1569,30 @@ nueva sin necesidad de cambiar manualmente la categoría.
 
 ---
 
+## 2026-12-21 14:51 — Corregir nombre de exportación de partes de Costeo (R-PRG-02, punto b)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar el segundo punto de R-PRG-02: `exportCostPartsJSON()` en `costeo_db.js`
+descargaba el catálogo de partes con el nombre `costeo_partes.json`, mientras que `dblink.js` (y el
+archivo real en `FILES/DATABASE/`) usan el nombre `partes_costeo.json` para el enlace automático por
+carpeta compartida. Si un usuario exportaba el catálogo y copiaba el archivo descargado tal cual a
+`FILES/DATABASE/`, el nombre no coincidía y el enlace automático de `dblink.js` no lo detectaba.
+
+**Cambios implementados:**
+- `costeo_db.js`: en `exportCostPartsJSON()`, se cambió el nombre de descarga de `costeo_partes.json`
+  a `partes_costeo.json`, alineándolo con `filename: 'partes_costeo.json'` de `dblink.js` y con el
+  archivo real `FILES/DATABASE/partes_costeo.json`. Sin cambios de contenido ni de lógica de
+  importación (`importCostPartsJSON()` ya aceptaba cualquier nombre de archivo).
+
+**Validación:** revisión manual confirmando que no quedan otras referencias a `costeo_partes.json`
+en el código (solo persisten menciones históricas del hallazgo original en este mismo historial). No
+se contó con Node.js ni navegador en el entorno de la sesión para ejecutar pruebas funcionales; se
+recomienda confirmar en el navegador que el botón "Exportar JSON" del modal de Partes sugiere ahora
+`partes_costeo.json` como nombre de archivo.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
