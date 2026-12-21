@@ -8,3 +8,6 @@ Thumbs.db
 # Live application databases (mutable runtime data, not versioned).
 # Still present on disk for the app to link to; just excluded from git history.
 FILES/DATABASE/
+
+# Generated memoria tecnica reports (output artifacts, not versioned).
+FILES/MEMORIA_TECNICA_*.html
