@@ -1019,7 +1019,7 @@ async function materialsConnectFile() {
     const file = await handle.getFile();
     const text = await file.text();
     if (text.trim()) {
-      try { NFS_MATERIALS.importJSON(text); } catch (_) { /* keep current if invalid */ }
+      try { NFS_MATERIALS.importJSON(text); } catch (err) { alert('El archivo se vinculó, pero su contenido no es un JSON válido de materiales (se conservan los datos actuales en memoria):\n' + err.message); }
     }
     NFS_MATERIALS.markSynced(text);
 

@@ -207,6 +207,7 @@ async function linkAllDatabasesFromFolder() {
 
   let linked = 0;
   const skipped = [];
+  const warnings = [];
 
   /* If the user picked FILES (habit) instead of FILES/DATABASE, look one
      level deeper for a DATABASE subfolder and use that instead. */
@@ -227,7 +228,7 @@ async function linkAllDatabasesFromFolder() {
         linked++;
         continue;
       }
-      try { entry.apply(mod, text); } catch (_) { /* archivo vacío o inválido: se vincula igual, conservando los datos actuales */ }
+      try { entry.apply(mod, text); } catch (err) { warnings.push(entry.label + ' (' + entry.filename + '): ' + err.message); }
       if (typeof mod.markSynced === 'function') mod.markSynced(text);
 
       mod.setFileHandle(fileHandle);
@@ -244,7 +245,8 @@ async function linkAllDatabasesFromFolder() {
 
   alert(
     'Vinculación por carpeta completada: ' + linked + ' de ' + DB_LINK_REGISTRY.length + ' bases vinculadas.' +
-    (skipped.length ? '\n\nNo vinculadas:\n- ' + skipped.join('\n- ') : '')
+    (skipped.length ? '\n\nNo vinculadas:\n- ' + skipped.join('\n- ') : '') +
+    (warnings.length ? '\n\nVinculadas, pero con contenido inválido/no leído (se conservan los datos actuales en memoria):\n- ' + warnings.join('\n- ') : '')
   );
 }
 

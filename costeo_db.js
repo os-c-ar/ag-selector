@@ -827,7 +827,7 @@ async function costPartsConnectFile() {
     const file = await handle.getFile();
     const text = await file.text();
     if (text.trim()) {
-      try { NFS_COSTEO_DB.importJSON(text); } catch (_) { /* keep current if invalid */ }
+      try { NFS_COSTEO_DB.importJSON(text); } catch (err) { alert('El archivo se vinculó, pero su contenido no es un JSON válido de partes de costeo (se conservan los datos actuales en memoria):\n' + err.message); }
     }
     NFS_COSTEO_DB.markSynced(text);
 

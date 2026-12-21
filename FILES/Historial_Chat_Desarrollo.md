@@ -1593,6 +1593,43 @@ recomienda confirmar en el navegador que el botón "Exportar JSON" del modal de 
 
 ---
 
+## 2026-12-21 14:52 — No silenciar errores de JSON al vincular archivos (R-PRG-02, punto c)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar el tercer y último punto de R-PRG-02: en `dblink.js` (vinculación
+automática por carpeta `DATABASE`), `materials.js` (`materialsConnectFile`) y `costeo_db.js`
+(`costPartsConnectFile`), cuando el archivo JSON seleccionado/detectado estaba vacío o tenía un
+formato inválido, el error se silenciaba con `catch (_) {}`. El archivo quedaba igualmente vinculado
+(`setFileHandle` + `markSynced(text)`) y la insignia de la interfaz mostraba "vinculado" como si todo
+hubiera salido bien, sin que el usuario se enterara de que el contenido real del archivo nunca se
+cargó en memoria.
+
+**Cambios implementados:**
+- `dblink.js` (`_dbLinkConnectFolder`-equivalente, bucle de `DB_LINK_REGISTRY`): se añadió un arreglo
+  `warnings` que acumula, por cada base cuyo `entry.apply(mod, text)` falle, el nombre de la base,
+  el archivo y el mensaje de error. El resumen final (`alert` de "Vinculación por carpeta
+  completada") ahora incluye una sección adicional listando esas bases vinculadas con contenido
+  inválido, dejando claro que se conservaron los datos previos en memoria. Se mantiene el
+  comportamiento original de igualmente vincular el archivo (no se interrumpe el flujo), solo se
+  deja de ocultar el problema.
+- `materials.js` (`materialsConnectFile`) y `costeo_db.js` (`costPartsConnectFile`): el `catch (_) {}`
+  que envolvía `importJSON(text)` se reemplazó por un `alert()` inmediato indicando que el archivo se
+  vinculó pero su contenido no es un JSON válido para esa base, y que se conservan los datos actuales
+  en memoria, incluyendo el mensaje de error original.
+- No se modificó la decisión de diseño existente de vincular el archivo igualmente aunque su
+  contenido no sea válido (permite, por ejemplo, vincular un archivo recién creado vacío a la espera
+  de la primera escritura); solo se corrigió que el usuario se entere cuando eso ocurre.
+
+**Validación:** revisión manual de los tres puntos modificados y de que el resto del flujo
+(`setFileHandle`, `markSynced`, `refreshUI`) no cambió. No se contó con Node.js ni navegador en el
+entorno de la sesión para pruebas funcionales; se recomienda verificar en el navegador real
+vinculando un archivo `.json` vacío o con contenido no-JSON en cada uno de los tres flujos
+(conexión individual de Materiales, conexión individual de Partes de Costeo, y "Vincular carpeta
+DATABASE…") y confirmar que ahora aparece una advertencia visible en vez de fallar en silencio.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
