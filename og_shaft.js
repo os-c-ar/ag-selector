@@ -244,10 +244,12 @@ function generarMemoriaEje() {
   calculateOG();
 
   const v = id => (document.getElementById(id) || {}).value || '–';
-  const nombreTanque = v('nombreTanque');
-  const tagAgitador  = v('tagAgitador');
-  const fecha        = v('fecha');
-  const cliente      = v('cliente');
+  // Free-text fields are escaped before interpolation into the HTML template
+  // to avoid markup/script injection (R-PRG-03).
+  const nombreTanque = NFS_UTIL.escapeHtml(v('nombreTanque'));
+  const tagAgitador  = NFS_UTIL.escapeHtml(v('tagAgitador'));
+  const fecha        = NFS_UTIL.escapeHtml(v('fecha'));
+  const cliente      = NFS_UTIL.escapeHtml(v('cliente'));
 
   const propRows = [1, 2, 3, 4].map(i => `
     <tr>

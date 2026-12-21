@@ -1710,6 +1710,54 @@ navegador en el entorno de la sesión para pruebas adicionales.
 
 ---
 
+## 2026-12-21 15:04 — R-PRG-03: escapar HTML en memoria de eje y tabla de procesos (cierra Fase 0)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar el último punto pendiente de Fase 0, R-PRG-03, para evitar inyección de
+HTML/script a través de campos de texto libre o datos de la base de datos interpolados sin escapar
+en plantillas HTML.
+
+**Análisis realizado:**
+- `og_shaft.js` → `generarMemoriaEje()`: construye un documento HTML completo (abierto en una
+  ventana nueva vía `window.open`) interpolando directamente los valores de `nombreTanque`,
+  `tagAgitador`, `fecha` y `cliente` (campos de texto libre del formulario) sin escapar. El resto de
+  interpolaciones de esa función (`og_P`, `og_Mmax`, etc.) son resultados numéricos calculados, no
+  texto libre, por lo que no se tocaron.
+- `calculator.js` → `buildReferenceTable()`: construye filas de tabla con `tr.innerHTML` interpolando
+  `p.label` y `p.intensidad`, que provienen de `NFS_DB.getProcesos()` — datos de "Procesos"
+  editables por el usuario en la pestaña Base de datos — también sin escapar.
+- No existía ninguna utilidad `escapeHtml` centralizada en el proyecto (la mención a `NFS_UTIL` en
+  la auditoría era una recomendación de diseño, no código existente).
+
+**Cambios implementados:**
+- `persist.js` (primer script cargado por `index.html`, línea 2433): se agregó el namespace
+  `NFS_UTIL` con una función `escapeHtml(value)` que reemplaza `& < > " '` por sus entidades HTML;
+  queda disponible globalmente para cualquier módulo cargado después.
+- `og_shaft.js` → `generarMemoriaEje()`: se envolvieron `nombreTanque`, `tagAgitador`, `fecha` y
+  `cliente` con `NFS_UTIL.escapeHtml(...)` antes de interpolarlos en la plantilla de la memoria de
+  cálculo.
+- `calculator.js` → `buildReferenceTable()`: se envolvieron `p.label` y `p.intensidad` con
+  `NFS_UTIL.escapeHtml(...)` antes de asignarlos a `tr.innerHTML`.
+
+**Implicaciones:** si un usuario escribe, por ejemplo, `<img src=x onerror=alert(1)>` como nombre de
+tanque, cliente o nombre de proceso, ahora se mostrará como texto literal en vez de ejecutarse como
+HTML/script. No cambia ningún valor numérico ni el comportamiento normal de la aplicación con datos
+"limpios"; el único efecto visible es que los caracteres `& < > " '` dentro de esos campos de texto
+se mostrarán correctamente escapados (p. ej. `&amp;`) en la memoria de cálculo y en la tabla de
+referencia de procesos, tal como ocurre en cualquier renderizado HTML seguro.
+
+**Con este cambio se cierra la Fase 0 completa** (R-ARQ-01, R-PRG-02, R-PRG-03, R-UX-01).
+
+**Validación:** revisión manual de ambos archivos y de `persist.js`; no se detectaron otras
+interpolaciones de texto libre sin escapar en esas dos funciones. No se contó con Node.js ni
+navegador en el entorno de la sesión para pruebas funcionales — se recomienda verificar en el
+navegador real que la memoria de cálculo del eje y la tabla de referencia de procesos se sigan
+viendo y generando correctamente (incluida la impresión/descarga de la memoria), y probar
+puntualmente con un nombre de tanque o proceso que contenga caracteres como `<`, `>` o `&`.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

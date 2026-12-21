@@ -9,6 +9,22 @@
 
 'use strict';
 
+/* Shared tiny utility namespace. Kept here because persist.js is the first
+   script loaded by index.html, so NFS_UTIL is available to every module. */
+const NFS_UTIL = (function () {
+  const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  /** Escapes HTML-significant characters to prevent markup/script injection
+   *  when interpolating user-provided or externally-loaded strings into
+   *  innerHTML/template literals (e.g. tank names, process labels, clients). */
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).replace(/[&<>"']/g, ch => ESCAPE_MAP[ch]);
+  }
+
+  return { escapeHtml };
+})();
+
 const NFS_HANDLES = (function () {
   const DB_NAME = 'nfs_handles_db';
   const STORE   = 'handles';

@@ -523,7 +523,7 @@ function buildReferenceTable() {
   NFS_DB.getProcesos().forEach(p => {
     const tr = document.createElement('tr');
     tr.dataset.proceso = p.label;
-    tr.innerHTML = `<td>${p.label}</td><td><span class="intensity-badge">${p.intensidad}</span></td>`;
+    tr.innerHTML = `<td>${NFS_UTIL.escapeHtml(p.label)}</td><td><span class="intensity-badge">${NFS_UTIL.escapeHtml(p.intensidad)}</span></td>`;
     tbody.appendChild(tr);
   });
 }
