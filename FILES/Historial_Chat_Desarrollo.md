@@ -1532,6 +1532,43 @@ real antes de publicar.
 
 ---
 
+## 2026-12-21 14:48 — Implementar `refreshCosteoCatalogSelectors()` (R-PRG-02, punto a)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar el primer punto de R-PRG-02 de la auditoría del 25-nov-2026: la función
+`refreshCosteoCatalogSelectors()`, invocada desde `costeo_db.js` al cerrar el modal de Partes de
+Costeo y al terminar una importación desde Excel, no existía en ningún archivo del proyecto, por lo
+que esas dos llamadas (protegidas con `typeof ... === 'function'`) no hacían nada en silencio y los
+`<select data-field="codigo">` de las filas de materiales ya dibujadas en la pestaña ③ Costeo
+quedaban con el catálogo desactualizado tras editar/importar partes.
+
+**Análisis realizado:**
+- Se confirmó con búsqueda global que `refreshCosteoCatalogSelectors` no estaba definida en ningún
+  `.js` del repositorio.
+- Se identificó que `_matCodeOptionsHtml(categoria, selectedCode)` (`costeo.js`) arma las `<option>`
+  de cada select de código leyendo `NFS_COSTEO_DB.getByCategory(categoria)` en el momento del render,
+  y que `renderMatRows()` es la función que reconstruye todas las filas de la tabla de materiales
+  (y por tanto vuelve a invocar `_matCodeOptionsHtml` con el catálogo ya actualizado).
+- Se verificó que el `<select data-field="categoria">` usa `NFS_COST_CATEGORIES` (lista fija, no
+  depende del catálogo editable), por lo que no requiere refresco adicional.
+
+**Cambios implementados:**
+- `costeo.js`: se añadió `refreshCosteoCatalogSelectors()` justo después de `renderMatRows()`,
+  delegando en esta última para reconstruir la tabla de materiales con el catálogo vigente en
+  memoria. No se modificó `costeo_db.js` (las dos llamadas existentes, protegidas con
+  `typeof ... === 'function'`, quedan operativas automáticamente al existir la función).
+
+**Validación:** revisión manual de que no existían definiciones duplicadas de la función ni
+conflictos de nombre, y de que `costeo_db.js`/`costeo.js` se cargan ambos antes de que el usuario
+pueda disparar el cierre del modal o una importación (el `typeof` se evalúa en tiempo de ejecución,
+no de carga). No se contó con Node.js ni navegador en el entorno de la sesión para ejecutar pruebas
+automatizadas o funcionales; se recomienda verificar en el navegador real que, tras editar o
+importar partes y cerrar el modal, el select de código de una fila ya existente ofrece la parte
+nueva sin necesidad de cambiar manualmente la categoría.
+
+---
+
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

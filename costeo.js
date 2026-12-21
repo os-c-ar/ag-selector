@@ -217,6 +217,15 @@ function renderMatRows() {
   tbody.innerHTML = _cstState.materiales.map(_matRowHtml).join('');
 }
 
+/* Re-renders the materiales table so every <select data-field="codigo">
+   reflects the current in-memory NFS_COSTEO_DB catalog. Called from
+   costeo_db.js after the Partes modal is closed or an Excel import
+   finishes, since those flows change the catalog but don't otherwise
+   touch the already-rendered Costeo rows. */
+function refreshCosteoCatalogSelectors() {
+  renderMatRows();
+}
+
 function renderSrvRows() {
   const tbody = document.getElementById('cstSrvBody');
   if (!tbody) return;
