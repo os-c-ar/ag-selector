@@ -14,50 +14,31 @@ const NFS_RECORDS = (function () {
   const KEY = 'nfs_selections_v1';
   const HANDLE_KEY = 'records';
   let _list = [];
-  let _fileHandle = null; // FileSystemFileHandle (File System Access API)
-  let _lastSyncedText = null; // last content we read/wrote, for conflict detection
 
   function _persist() {
     try { localStorage.setItem(KEY, JSON.stringify(_list)); } catch (e) {}
   }
 
-  /* ── File System Access API write-through ── */
-  async function _writeFile() {
-    if (!_fileHandle) return;
-    try {
-      const ok = await NFS_HANDLES.ensurePermission(_fileHandle);
-      if (!ok) { _fileHandle = null; _recUpdateFileStatus(); return; }
-
-      const check = await NFS_HANDLES.checkConflict(_fileHandle, _lastSyncedText);
-      if (!check.proceed) {
-        // Another user/computer changed the file: adopt their version instead of overwriting it.
-        try {
-          const parsed = check.externalText.trim() ? JSON.parse(check.externalText) : [];
-          if (Array.isArray(parsed)) _list = parsed;
-        } catch (_) { /* keep current in-memory data if the external file is invalid */ }
-        _lastSyncedText = check.externalText;
-        _persist();
-        if (typeof _recRenderTable === 'function') _recRenderTable();
-        if (typeof _recRenderBadge === 'function') _recRenderBadge();
-        _recUpdateFileStatus();
-        return;
-      }
-
-      const text = JSON.stringify(_list, null, 2);
-      const writable = await _fileHandle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      _lastSyncedText = text;
-      _recFlashSaved();
-    } catch (e) {
-      _fileHandle = null;
-      _recUpdateFileStatus();
-    }
-  }
+  /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
+  const _syncStore = createSyncedStore({
+    serialize: () => JSON.stringify(_list, null, 2),
+    onConflict(externalText) {
+      try {
+        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
+        if (Array.isArray(parsed)) _list = parsed;
+      } catch (_) { /* keep current in-memory data if the external file is invalid */ }
+      _persist();
+      if (typeof _recRenderTable === 'function') _recRenderTable();
+      if (typeof _recRenderBadge === 'function') _recRenderBadge();
+    },
+  });
 
   function _afterMutate() {
     _persist();
-    _writeFile(); // async fire-and-forget
+    _syncStore.write().then(() => {
+      if (_syncStore.getFileHandle() && !_syncStore.getFileError()) _recFlashSaved();
+      _recUpdateFileStatus();
+    });
   }
 
   function _load() {
@@ -103,10 +84,11 @@ const NFS_RECORDS = (function () {
       return true;
     },
 
-    setFileHandle(h) { _fileHandle = h; },
-    getFileHandle()  { return _fileHandle; },
+    setFileHandle(h) { _syncStore.setFileHandle(h); },
+    getFileHandle()  { return _syncStore.getFileHandle(); },
     handleKey: HANDLE_KEY,
-    markSynced(text) { _lastSyncedText = text; },
+    markSynced(text) { _syncStore.markSynced(text); },
+    getFileError()   { return _syncStore.getFileError(); },
   };
 })();
 
@@ -1050,7 +1032,11 @@ function _recUpdateFileStatus() {
   const el = document.getElementById('recFileStatus');
   if (!el) return;
   const h = NFS_RECORDS.getFileHandle();
-  if (h) {
+  const error = NFS_RECORDS.getFileError();
+  if (error) {
+    el.className = 'db-file-status db-file-disconnected';
+    el.innerHTML = '<span class="db-file-icon">⚠️</span>' + _e(error);
+  } else if (h) {
     el.className = 'db-file-status db-file-connected';
     el.innerHTML =
       '<span class="db-file-icon">🔗</span>' +

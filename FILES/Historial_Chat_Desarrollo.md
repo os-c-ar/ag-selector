@@ -1815,6 +1815,62 @@ editar el archivo externamente entre una sesión y otra.
 
 ---
 
+### 2026-12-21 16:10 — R-ARQ-03: unificación del write-path de sincronización (piloto completo, 6 módulos)
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Problema:** los 6 módulos "legados" (`database.js`, `clients.js`, `staff.js`, `materials.js`,
+`records.js`, `costeo_db.js`) reimplementaban cada uno su propia versión del flujo de escritura a
+disco (`_fileHandle`, `_lastSyncedText`, `_writeFile()`), con pequeñas inconsistencias entre sí y sin
+la detección estricta de conflictos ni el manejo visible de errores que ya tenían `propellers.js` y
+`standard_agitators.js`.
+
+**Decisión de alcance (piloto, elegida por el usuario):** en vez de migrar los 6 módulos al patrón
+completo `save()`/`commit()` de `propellers.js` (que exigiría reescribir cada método de mutación como
+`async` y tocar todos los puntos de llamada en la UI), se creó un adaptador más acotado,
+`createSyncedStore({ serialize, onConflict })` en `persist.js`, que centraliza únicamente:
+- una cola de escritura serializada (`enqueue`/`pending`),
+- la detección estricta de conflictos (`NFS_HANDLES.checkConflict(handle, baseline, true)`),
+- y el estado de error visible vía `getFileError()`.
+
+Esto permite que cada módulo conserve su API síncrona existente (`add()`, `update()`, `remove()`, …)
+y su convención `_afterMutate()` de "fire-and-forget", evitando una reescritura en cascada de la UI.
+
+**Cambios por módulo** (idénticos en estructura):
+1. Se elimina `_fileHandle`/`_lastSyncedText`/`_writeFile()`.
+2. Se agrega `const _syncStore = createSyncedStore({ serialize, onConflict })`, donde `onConflict`
+   reutiliza exactamente la misma lógica de parseo/validación/hidratación que cada módulo ya tenía
+   para adoptar cambios externos (parchado en R-ARQ-02).
+3. `_afterMutate()` ahora llama a `_syncStore.write()` y, al resolver, dispara el "flash" de guardado
+   y refresca el indicador de estado del archivo.
+4. La API pública delega `setFileHandle`/`getFileHandle`/`markSynced` en `_syncStore` y expone
+   `getFileError()`.
+5. La función `xxxUpdateFileStatus()` de cada módulo ahora muestra primero un estado de advertencia
+   (⚠️) si `getFileError()` no es nulo, antes de los estados conectado/desconectado habituales.
+   En `staff.js` se preservó la firma `staffUpdateFileStatus(message)`, priorizando el mensaje de
+   error cuando está presente.
+
+**Módulos migrados:** `database.js` (piloto), `clients.js`, `staff.js`, `materials.js`, `records.js`,
+`costeo_db.js`. Se verificó (grep) que no quedan referencias residuales a `_fileHandle`/
+`_lastSyncedText` en ninguno de los 6 archivos, y que `persist.js` se carga antes que todos ellos en
+`index.html`.
+
+**Implicaciones:** ahora los 6 módulos comparten exactamente la misma semántica de conflicto y de
+reporte de error que `propellers.js`/`standard_agitators.js` (los 8 "stores" vinculados vía
+`dblink.js` quedan homogéneos en su manejo de escritura), reduciendo el riesgo de sobreescribir
+silenciosamente cambios hechos por otro usuario/computador en una carpeta compartida. El usuario verá
+un mensaje de advertencia explícito en la barra de estado del archivo si una escritura falla (por
+ejemplo, por pérdida de permiso o conflicto no resuelto), en vez de quedar en silencio.
+
+**Validación:** revisión manual del código de los 6 módulos y de `createSyncedStore()`; no se contó
+con Node.js ni navegador en el entorno de la sesión (ver nota separada sobre ausencia de Node.js en
+esta máquina). Se recomienda encarecidamente verificar en el navegador real, para cada uno de los 6
+módulos: vincular el archivo JSON correspondiente, realizar una edición, confirmar que se guarda en
+disco; y simular un conflicto editando el archivo externamente mientras la app está abierta, para
+confirmar que se muestra el estado de advertencia y se adopta la versión externa en vez de
+sobreescribirla.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

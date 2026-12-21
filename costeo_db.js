@@ -584,59 +584,41 @@ const NFS_COSTEO_DB = (function () {
   ];
 
   let _parts = [];
-  let _fileHandle = null; // FileSystemFileHandle (File System Access API)
-  let _lastSyncedText = null; // last content we read/wrote, for conflict detection
 
   function _persist() {
     try { localStorage.setItem(KEY, JSON.stringify(_parts)); } catch (_) {}
   }
 
-  /* ── File System Access API write ── */
-  async function _writeFile() {
-    if (!_fileHandle) return;
-    try {
-      const ok = await NFS_HANDLES.ensurePermission(_fileHandle);
-      if (!ok) { _fileHandle = null; if (typeof _costPartsUpdateFileStatus === 'function') _costPartsUpdateFileStatus(); return; }
-
-      const check = await NFS_HANDLES.checkConflict(_fileHandle, _lastSyncedText);
-      if (!check.proceed) {
-        // Another user/computer changed the file: adopt their version instead of overwriting it.
-        try {
-          const parsed = check.externalText.trim() ? JSON.parse(check.externalText) : [];
-          if (Array.isArray(parsed)) {
-            _parts = parsed.map((x, i) => ({
-              id: Number(x.id) || (i + 1),
-              categoria: String(x.categoria || '').trim().toUpperCase(),
-              codigo: String(x.codigo || '').trim(),
-              descripcion: String(x.descripcion || '').trim(),
-              precio: Number(x.precio) || 0,
-              bom: Array.isArray(x.bom) ? x.bom.map(_normalizeBomItem) : [],
-            }));
-          }
-        } catch (_) { /* keep current in-memory data if the external file is invalid */ }
-        _lastSyncedText = check.externalText;
-        _persist();
-        if (typeof _renderCostPartsTable === 'function') _renderCostPartsTable();
-        if (typeof _costPartsUpdateFileStatus === 'function') _costPartsUpdateFileStatus();
-        return;
-      }
-
-      const text = JSON.stringify(_parts, null, 2);
-      const writable = await _fileHandle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      _lastSyncedText = text;
-      if (typeof _costPartsFlashSaved === 'function') _costPartsFlashSaved();
-    } catch (_) {
-      _fileHandle = null;
+  /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
+  const _syncStore = createSyncedStore({
+    serialize: () => JSON.stringify(_parts, null, 2),
+    onConflict(externalText) {
+      try {
+        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
+        if (Array.isArray(parsed)) {
+          _parts = parsed.map((x, i) => ({
+            id: Number(x.id) || (i + 1),
+            categoria: String(x.categoria || '').trim().toUpperCase(),
+            codigo: String(x.codigo || '').trim(),
+            descripcion: String(x.descripcion || '').trim(),
+            precio: Number(x.precio) || 0,
+            bom: Array.isArray(x.bom) ? x.bom.map(_normalizeBomItem) : [],
+          }));
+        }
+      } catch (_) { /* keep current in-memory data if the external file is invalid */ }
+      _persist();
+      if (typeof _renderCostPartsTable === 'function') _renderCostPartsTable();
       if (typeof _costPartsUpdateFileStatus === 'function') _costPartsUpdateFileStatus();
-    }
-  }
+    },
+  });
 
   /* Called after every data mutation */
   function _afterMutate() {
     _persist();
-    _writeFile(); // async fire-and-forget
+    _syncStore.write().then(() => {
+      if (_syncStore.getFileHandle() && !_syncStore.getFileError() && typeof _costPartsFlashSaved === 'function') _costPartsFlashSaved();
+      if (typeof _costPartsUpdateFileStatus === 'function') _costPartsUpdateFileStatus();
+    });
   }
 
   function _load() {
@@ -747,10 +729,11 @@ const NFS_COSTEO_DB = (function () {
       }));
       _afterMutate();
     },
-    setFileHandle(h) { _fileHandle = h; },
-    getFileHandle() { return _fileHandle; },
+    setFileHandle(h) { _syncStore.setFileHandle(h); },
+    getFileHandle() { return _syncStore.getFileHandle(); },
     handleKey: HANDLE_KEY,
-    markSynced(text) { _lastSyncedText = text; },
+    markSynced(text) { _syncStore.markSynced(text); },
+    getFileError() { return _syncStore.getFileError(); },
   };
 })();
 
@@ -867,7 +850,11 @@ function _costPartsUpdateFileStatus() {
   const el = document.getElementById('costPartsFileStatus');
   if (!el) return;
   const h = NFS_COSTEO_DB.getFileHandle();
-  if (h) {
+  const error = NFS_COSTEO_DB.getFileError();
+  if (error) {
+    el.className = 'db-file-status db-file-disconnected';
+    el.innerHTML = '<span class="db-file-icon">⚠️</span>' + _escCP(error);
+  } else if (h) {
     el.className = 'db-file-status db-file-connected';
     el.innerHTML =
       '<span class="db-file-icon">🔗</span>' +

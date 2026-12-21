@@ -29,56 +29,38 @@ const NFS_DB = (function () {
   ];
 
   let _data       = null;
-  let _fileHandle = null; // FileSystemFileHandle (File System Access API)
-  let _lastSyncedText = null; // last content we read/wrote, for conflict detection
+
+  /* Shared write-path adapter (R-ARQ-03): serialized write queue, strict
+     checkConflict and visible errors via getFileError(), instead of the
+     bespoke _writeFile() this module used to reimplement on its own. */
+  const _syncStore = createSyncedStore({
+    serialize: () => JSON.stringify(_data, null, 2),
+    onConflict(externalText) {
+      // Another user/computer changed the file: adopt their version instead of overwriting it.
+      try {
+        const parsed = externalText.trim() ? JSON.parse(externalText) : null;
+        if (parsed && Array.isArray(parsed.procesos)) _data = { version: parsed.version || 1, procesos: parsed.procesos };
+      } catch (_) { /* keep current in-memory data if the external file is invalid */ }
+      _persist();
+      if (typeof _dbRenderTable === 'function') _dbRenderTable();
+      updateProcessRecommendationsIndicator();
+    },
+  });
 
   /* ── localStorage ── */
   function _persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(_data)); } catch (e) {}
   }
 
-  /* ── File System Access API write ── */
-  async function _writeFile() {
-    if (!_fileHandle) return;
-    try {
-      let perm = await _fileHandle.queryPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') {
-        perm = await _fileHandle.requestPermission({ mode: 'readwrite' });
-      }
-      if (perm !== 'granted') { _fileHandle = null; _dbUpdateFileStatus(); return; }
-
-      const check = await NFS_HANDLES.checkConflict(_fileHandle, _lastSyncedText);
-      if (!check.proceed) {
-        // Another user/computer changed the file: adopt their version instead of overwriting it.
-        try {
-          const parsed = check.externalText.trim() ? JSON.parse(check.externalText) : null;
-          if (parsed && Array.isArray(parsed.procesos)) _data = { version: parsed.version || 1, procesos: parsed.procesos };
-        } catch (_) { /* keep current in-memory data if the external file is invalid */ }
-        _lastSyncedText = check.externalText;
-        _persist();
-        if (typeof _dbRenderTable === 'function') _dbRenderTable();
-        updateProcessRecommendationsIndicator();
-        _dbUpdateFileStatus();
-        return;
-      }
-
-      const text = JSON.stringify(_data, null, 2);
-      const writable = await _fileHandle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      _lastSyncedText = text;
-      _dbFlashSaved();
-    } catch (e) {
-      _fileHandle = null;
-      _dbUpdateFileStatus();
-    }
-  }
-
   /* Called after every data mutation */
   function _afterMutate() {
     _persist();
     updateProcessRecommendationsIndicator();
-    _writeFile(); // async fire-and-forget
+    // Queued, fire-and-forget: errors surface via NFS_DB.getFileError(), not a thrown exception.
+    _syncStore.write().then(() => {
+      if (_syncStore.getFileHandle() && !_syncStore.getFileError()) _dbFlashSaved();
+      _dbUpdateFileStatus();
+    });
   }
 
   function _applyDefaults() {
@@ -139,9 +121,10 @@ const NFS_DB = (function () {
 
     reset() { _applyDefaults(); },
 
-    setFileHandle(h) { _fileHandle = h; },
-    getFileHandle()  { return _fileHandle; },
-    markSynced(text) { _lastSyncedText = text; },
+    setFileHandle(h) { _syncStore.setFileHandle(h); },
+    getFileHandle()  { return _syncStore.getFileHandle(); },
+    markSynced(text) { _syncStore.markSynced(text); },
+    getFileError()   { return _syncStore.getFileError(); },
   };
 
 })();
@@ -454,7 +437,11 @@ function _dbUpdateFileStatus() {
   const el = document.getElementById('dbFileStatus');
   if (!el) return;
   const h = NFS_DB.getFileHandle();
-  if (h) {
+  const error = NFS_DB.getFileError();
+  if (error) {
+    el.className = 'db-file-status db-file-disconnected';
+    el.innerHTML = `<span class="db-file-icon">⚠️</span>` + NFS_UTIL.escapeHtml(error);
+  } else if (h) {
     el.className = 'db-file-status db-file-connected';
     el.innerHTML =
       `<span class="db-file-icon">🔗</span>` +

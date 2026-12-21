@@ -132,3 +132,75 @@ const NFS_HANDLES = (function () {
 
   return { save, load, remove, ensurePermission, readText, checkConflict };
 })();
+
+/**
+ * Shared write-path adapter for the legacy per-module stores (R-ARQ-03).
+ *
+ * Centralizes what used to be re-implemented ad hoc in each module's own
+ * `_writeFile()`: a serialized write queue (so two near-simultaneous writes
+ * never race against each other or interleave), a strict `checkConflict`
+ * before overwriting the linked file, and *visible* error reporting via
+ * `getFileError()` instead of silently dropping the file handle.
+ *
+ * Each module keeps its own in-memory data shape, mutation API and
+ * `validate`/`serialize` logic; it only delegates the actual disk write to
+ * the store returned here.
+ *
+ * @param {Object} opts
+ * @param {() => string} opts.serialize - returns the current in-memory data
+ *        serialized as the exact text that should be written to disk.
+ * @param {(externalText: string) => void} opts.onConflict - called when the
+ *        file changed externally and the user chose to discard local
+ *        changes; must adopt `externalText` into the module's in-memory data.
+ */
+function createSyncedStore({ serialize, onConflict }) {
+  let handle = null;
+  let baseline = null;
+  let fileError = '';
+  let pending = Promise.resolve();
+
+  function enqueue(operation) {
+    pending = pending.then(operation, operation);
+    return pending;
+  }
+
+  /** Queues a write of the current data to the linked file, if any. Safe to
+   *  call repeatedly in quick succession: writes are serialized and never
+   *  interleaved. Resolves once the write (or conflict resolution) settles;
+   *  never rejects — failures are surfaced via getFileError() instead. */
+  function write() {
+    return enqueue(async () => {
+      if (!handle) return;
+      const ok = await NFS_HANDLES.ensurePermission(handle);
+      if (!ok) {
+        fileError = 'Se perdió el permiso de escritura sobre el archivo vinculado. Los cambios quedan solo en el navegador.';
+        return;
+      }
+      try {
+        const conflict = await NFS_HANDLES.checkConflict(handle, baseline, true);
+        if (!conflict.proceed) {
+          onConflict(conflict.externalText);
+          baseline = conflict.externalText;
+          fileError = '';
+          return;
+        }
+        const text = serialize();
+        const writable = await handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+        baseline = text;
+        fileError = '';
+      } catch (e) {
+        fileError = 'No se pudo guardar en el archivo vinculado; los cambios quedan en el navegador:\n' + e.message;
+      }
+    });
+  }
+
+  return {
+    getFileHandle: () => handle,
+    setFileHandle(h) { handle = h; fileError = ''; },
+    markSynced(text) { baseline = text; },
+    getFileError: () => fileError,
+    write,
+  };
+}

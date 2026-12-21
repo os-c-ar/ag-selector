@@ -11,8 +11,6 @@ const NFS_MATERIALS = (function () {
   const KEY = 'nfs_materials_v1';
   const HANDLE_KEY = 'materials';
   let _items = [];
-  let _fileHandle = null;
-  let _lastSyncedText = null; // last content we read/wrote, for conflict detection
 
   // Base completa extraída de la hoja "INSUMOS" del archivo PP-03 PLANTILLA DE PRECIOS (523 ítems, 22 categorías).
   const DEFAULT_ITEMS = [
@@ -545,42 +543,26 @@ const NFS_MATERIALS = (function () {
     try { localStorage.setItem(KEY, JSON.stringify(_items)); } catch (_) {}
   }
 
-  async function _writeFile() {
-    if (!_fileHandle) return;
-    try {
-      const ok = await NFS_HANDLES.ensurePermission(_fileHandle);
-      if (!ok) { _fileHandle = null; _materialsUpdateFileStatus(); return; }
-
-      const check = await NFS_HANDLES.checkConflict(_fileHandle, _lastSyncedText);
-      if (!check.proceed) {
-        // Another user/computer changed the file: adopt their version instead of overwriting it.
-        try {
-          const parsed = check.externalText.trim() ? JSON.parse(check.externalText) : [];
-          if (Array.isArray(parsed)) _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
-        } catch (_) { /* keep current in-memory data if the external file is invalid */ }
-        _lastSyncedText = check.externalText;
-        _persist();
-        if (typeof _renderMaterialsTable === 'function') _renderMaterialsTable();
-        if (typeof _populateMaterialCategoryDatalist === 'function') _populateMaterialCategoryDatalist();
-        _materialsUpdateFileStatus();
-        return;
-      }
-
-      const text = JSON.stringify(_items, null, 2);
-      const writable = await _fileHandle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      _lastSyncedText = text;
-      _materialsFlashSaved();
-    } catch (_) {
-      _fileHandle = null;
-      _materialsUpdateFileStatus();
-    }
-  }
+  /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
+  const _syncStore = createSyncedStore({
+    serialize: () => JSON.stringify(_items, null, 2),
+    onConflict(externalText) {
+      try {
+        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
+        if (Array.isArray(parsed)) _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
+      } catch (_) { /* keep current in-memory data if the external file is invalid */ }
+      _persist();
+      if (typeof _renderMaterialsTable === 'function') _renderMaterialsTable();
+      if (typeof _populateMaterialCategoryDatalist === 'function') _populateMaterialCategoryDatalist();
+    },
+  });
 
   function _afterMutate() {
     _persist();
-    _writeFile();
+    _syncStore.write().then(() => {
+      if (_syncStore.getFileHandle() && !_syncStore.getFileError()) _materialsFlashSaved();
+      _materialsUpdateFileStatus();
+    });
   }
 
   function _norm(s) { return String(s || '').trim(); }
@@ -656,10 +638,11 @@ const NFS_MATERIALS = (function () {
       _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
       _afterMutate();
     },
-    setFileHandle(h) { _fileHandle = h; },
-    getFileHandle() { return _fileHandle; },
+    setFileHandle(h) { _syncStore.setFileHandle(h); },
+    getFileHandle() { return _syncStore.getFileHandle(); },
     handleKey: HANDLE_KEY,
-    markSynced(text) { _lastSyncedText = text; },
+    markSynced(text) { _syncStore.markSynced(text); },
+    getFileError() { return _syncStore.getFileError(); },
   };
 })();
 
@@ -1061,7 +1044,11 @@ function _materialsUpdateFileStatus() {
   const el = document.getElementById('materialsFileStatus');
   if (!el) return;
   const h = NFS_MATERIALS.getFileHandle();
-  if (h) {
+  const error = NFS_MATERIALS.getFileError();
+  if (error) {
+    el.className = 'db-file-status db-file-disconnected';
+    el.innerHTML = '<span class="db-file-icon">⚠️</span>' + _escMat(error);
+  } else if (h) {
     el.className = 'db-file-status db-file-connected';
     el.innerHTML =
       '<span class="db-file-icon">🔗</span>' +

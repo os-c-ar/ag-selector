@@ -9,8 +9,6 @@ const NFS_STAFF = (function () {
   const KEY = 'nfs_staff_v1';
   const HANDLE_KEY = 'staff';
   let _profiles = [];
-  let _fileHandle = null;
-  let _lastSyncedText = null; // last content we read/wrote, for conflict detection
 
   function _newId() {
     return Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -37,48 +35,27 @@ const NFS_STAFF = (function () {
     }
   }
 
-  async function _writeFile() {
-    if (!_fileHandle) return;
-    try {
-      const ok = await NFS_HANDLES.ensurePermission(_fileHandle);
-      if (!ok) {
-        _fileHandle = null;
-        staffUpdateFileStatus('Se perdió el permiso del archivo. Los cambios siguen guardados en el navegador.');
-        return;
-      }
-
-      const check = await NFS_HANDLES.checkConflict(_fileHandle, _lastSyncedText);
-      if (!check.proceed) {
-        // Another user/computer changed the file: adopt their version instead of overwriting it.
-        try {
-          const parsed = check.externalText.trim() ? JSON.parse(check.externalText) : null;
-          if (parsed && Array.isArray(parsed.staff)) _profiles = parsed.staff.map(_normalize);
-        } catch (_) { /* keep current in-memory data if the external file is invalid */ }
-        _lastSyncedText = check.externalText;
-        _persist();
-        if (typeof staffRefreshFilter === 'function') staffRefreshFilter();
-        if (typeof staffRefreshHeaderList === 'function') staffRefreshHeaderList();
-        if (typeof staffRenderTable === 'function') staffRenderTable();
-        staffUpdateFileStatus();
-        return;
-      }
-
-      const text = exportJSON();
-      const writable = await _fileHandle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      _lastSyncedText = text;
-      staffFlashSaved();
-    } catch (error) {
-      console.error('No se pudo actualizar el archivo de elaboradores.', error);
-      _fileHandle = null;
-      staffUpdateFileStatus('No se pudo actualizar el archivo. Los cambios siguen guardados en el navegador.');
-    }
-  }
+  /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
+  const _syncStore = createSyncedStore({
+    serialize: () => exportJSON(),
+    onConflict(externalText) {
+      try {
+        const parsed = externalText.trim() ? JSON.parse(externalText) : null;
+        if (parsed && Array.isArray(parsed.staff)) _profiles = parsed.staff.map(_normalize);
+      } catch (_) { /* keep current in-memory data if the external file is invalid */ }
+      _persist();
+      if (typeof staffRefreshFilter === 'function') staffRefreshFilter();
+      if (typeof staffRefreshHeaderList === 'function') staffRefreshHeaderList();
+      if (typeof staffRenderTable === 'function') staffRenderTable();
+    },
+  });
 
   function _afterMutate() {
     _persist();
-    _writeFile();
+    _syncStore.write().then(() => {
+      if (_syncStore.getFileHandle() && !_syncStore.getFileError()) staffFlashSaved();
+      staffUpdateFileStatus(_syncStore.getFileError());
+    });
   }
 
   function exportJSON() {
@@ -136,10 +113,11 @@ const NFS_STAFF = (function () {
       _afterMutate();
       return true;
     },
-    setFileHandle(handle) { _fileHandle = handle; },
-    getFileHandle() { return _fileHandle; },
+    setFileHandle(handle) { _syncStore.setFileHandle(handle); },
+    getFileHandle() { return _syncStore.getFileHandle(); },
     handleKey: HANDLE_KEY,
-    markSynced(text) { _lastSyncedText = text; },
+    markSynced(text) { _syncStore.markSynced(text); },
+    getFileError() { return _syncStore.getFileError(); },
   };
 })();
 
@@ -168,7 +146,10 @@ function staffUpdateFileStatus(message) {
   const el = document.getElementById('staffFileStatus');
   if (!el) return;
   const handle = NFS_STAFF.getFileHandle();
-  if (handle) {
+  if (message) {
+    el.className = 'db-file-status db-file-disconnected';
+    el.innerHTML = '<span class="db-file-icon">⚠️</span>' + staffEscape(message);
+  } else if (handle) {
     el.className = 'db-file-status db-file-connected';
     el.innerHTML =
       '<span class="db-file-icon">🔗</span>' +
