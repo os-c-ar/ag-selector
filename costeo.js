@@ -713,6 +713,12 @@ function _xlLabelRow(ws, row, label, value) {
 }
 
 async function exportCosteoToExcel() {
+  // R-FUN-02: compuerta blanda - exige confirmación consciente si hay
+  // advertencias de ingeniería activas antes de emitir el Presupuesto.
+  if (typeof collectEngineeringWarnings === 'function' && typeof confirmExportWithWarnings === 'function') {
+    const warnings = collectEngineeringWarnings();
+    if (!confirmExportWithWarnings(warnings)) return;
+  }
   const btn = document.getElementById('btnExportCosteo');
   const prevTxt = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Generando...'; }

@@ -654,6 +654,13 @@ function _offerOutputName(data) {
 
 async function generateOfferDraft() {
   try {
+    // R-FUN-02: compuerta blanda - exige confirmación consciente si hay
+    // advertencias de ingeniería activas (RPM, nivel de agitación, potencia,
+    // eje) antes de emitir la Oferta.
+    if (typeof collectEngineeringWarnings === 'function' && typeof confirmExportWithWarnings === 'function') {
+      const warnings = collectEngineeringWarnings();
+      if (!confirmExportWithWarnings(warnings)) return;
+    }
     const data = _offerCurrentData();
     data.costeoOferta = getCosteoOfferData();
     const anyKey = [data.cliente, data.cotizacion, data.agitadorSeleccionado, data.codigoAgitador].join('').trim();

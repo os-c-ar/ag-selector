@@ -2008,6 +2008,50 @@ registro guardado antes de este cambio y confirmar que los 5 campos se muestran 
 humano y que el total en pesos no cambió.
 
 ---
+
+### 2026-12-22 — R-FUN-02: compuerta blanda de advertencias antes de exportar Oferta/Presupuesto
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Alcance implementado (bloque blando únicamente):** por decisión explícita, se implementó solo la
+parte de "mostrar resumen de advertencias + exigir confirmación consciente" del punto original de
+backlog. La compuerta dura (bloquear si hay `NaN`/datos numéricos inválidos) **queda pendiente**
+para un siguiente punto si se decide abordarla.
+
+**Advertencias de ingeniería detectadas (ya calculadas hoy, pero "silenciosas" para quien exporta):**
+1. RPM seleccionadas superan en más de 10% la RPM de referencia de la propela 1 (`calculate()`,
+   nota `#rpmWarningNote`).
+2. Nivel de agitación fuera del rango recomendado para el proceso (`#nivelAgitacion` con clase
+   `status-warn`/`status-error`, texto en `#estadoAgitacion`).
+3. Potencia requerida mayor a la del motor estándar más grande disponible (`selectMotor()` no
+   encuentra motor → `#motorCercano` queda en "–").
+4. Ningún tamaño comercial de eje tubular (1" a 8", SCH40/SCH80) cumple simultáneamente los
+   criterios de corte y tensión calculados en `calculateOG()` (`#og_shearOK_*`/`#og_tensOK_*`).
+
+**Cambios realizados:**
+- `calculator.js`: se agregaron `collectEngineeringWarnings()` (lee las 4 señales anteriores desde
+  el DOM, que ya refleja el último `calculate()`/`calculateOG()` ejecutado) y
+  `confirmExportWithWarnings(warnings)` (si hay advertencias, arma un resumen y usa `confirm()` del
+  navegador para pedir continuar o cancelar; si no hay advertencias, no interrumpe nada).
+- `offer.js` → `generateOfferDraft()`: se agregó la llamada a la compuerta al inicio de la función,
+  antes de reunir los datos de la oferta; si el usuario cancela, se aborta sin generar el `.docx`.
+- `costeo.js` → `exportCosteoToExcel()`: misma compuerta al inicio, antes de deshabilitar el botón y
+  generar el Excel.
+
+**Implicaciones:** si no hay advertencias activas, exportar se comporta exactamente igual que antes
+(sin ningún diálogo adicional). Si hay una o más advertencias, aparece un `confirm()` con el resumen;
+cancelar detiene la exportación sin generar archivo, continuar exporta igual que hoy. No cambia
+ningún cálculo ni el contenido de los documentos generados.
+
+**Validación:** `node --check` sobre `calculator.js`, `offer.js` y `costeo.js` (sin errores). Se
+agregaron 6 pruebas nuevas en `test/calculator.test.js` para `collectEngineeringWarnings` (sin
+advertencias, RPM, nivel de agitación, motor) y `confirmExportWithWarnings` (sin advertencias no
+pregunta; con advertencias delega en `confirm()` y respeta su resultado). `npm test`: 39/39 pruebas
+pasan. Pendiente verificación manual en navegador: forzar una RPM por encima del máximo recomendado
+y confirmar que al exportar Oferta o Presupuesto aparece el diálogo de confirmación con el mensaje
+correcto, y que cancelar no genera el archivo.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

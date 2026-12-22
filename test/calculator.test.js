@@ -62,3 +62,52 @@ test('fmt: formatea a N decimales (locale es-CO, coma decimal) y usa "–" para 
   assert.equal(sandbox.fmt(null), '–');
   assert.equal(sandbox.fmt(undefined), '–');
 });
+
+test('collectEngineeringWarnings: sin advertencias activas, devuelve lista vacía', () => {
+  const d = sandbox.document;
+  d.getElementById('rpmWarningNote').classList.add('hidden');
+  d.getElementById('nivelAgitacion').classList.remove('status-warn', 'status-error');
+  d.getElementById('motorCercano').value = '7.50';
+  // Sin elementos og_shearOK_*, no se evalúa la condición del eje.
+  assert.equal(sandbox.collectEngineeringWarnings().length, 0);
+});
+
+test('collectEngineeringWarnings: detecta RPM por encima de la máxima recomendada', () => {
+  const d = sandbox.document;
+  const note = d.getElementById('rpmWarningNote');
+  note.classList.remove('hidden');
+  note.textContent = 'Las rpm seleccionadas superan en más de 10% las rpm de referencia (120.0) para esta propela, usar con precaución';
+  const warnings = sandbox.collectEngineeringWarnings();
+  assert.ok(warnings.some(w => w.includes('superan en más de 10%')));
+  note.classList.add('hidden'); // restaurar para el resto de pruebas
+});
+
+test('collectEngineeringWarnings: detecta nivel de agitación fuera de rango (status-warn/status-error)', () => {
+  const d = sandbox.document;
+  const nivelEl = d.getElementById('nivelAgitacion');
+  nivelEl.classList.add('status-error');
+  d.getElementById('estadoAgitacion').value = '⚠ POR ENCIMA DEL RANGO RECOMENDADO';
+  const warnings = sandbox.collectEngineeringWarnings();
+  assert.ok(warnings.some(w => w.includes('POR ENCIMA DEL RANGO RECOMENDADO')));
+  nivelEl.classList.remove('status-error'); // restaurar
+});
+
+test('collectEngineeringWarnings: detecta potencia requerida mayor al motor estándar más grande (motorCercano = "–")', () => {
+  const d = sandbox.document;
+  d.getElementById('motorCercano').value = '–';
+  const warnings = sandbox.collectEngineeringWarnings();
+  assert.ok(warnings.some(w => w.includes('supera el motor estándar')));
+  d.getElementById('motorCercano').value = '7.50'; // restaurar
+});
+
+test('confirmExportWithWarnings: sin advertencias no pregunta nada y continúa (true)', () => {
+  assert.equal(sandbox.confirmExportWithWarnings([]), true);
+});
+
+test('confirmExportWithWarnings: con advertencias, delega en confirm() del navegador', () => {
+  let askedMessage = null;
+  sandbox.confirm = (msg) => { askedMessage = msg; return false; };
+  const result = sandbox.confirmExportWithWarnings(['RPM fuera de rango']);
+  assert.equal(result, false);
+  assert.ok(askedMessage.includes('RPM fuera de rango'));
+});

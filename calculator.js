@@ -495,6 +495,70 @@ function calculate() {
 }
 
 /**
+ * R-FUN-02: recopila las advertencias de ingeniería "activas" que ya calcula
+ * `calculate()`/`calculateOG()` y que hoy solo se ven si el usuario revisa
+ * cada pestaña. Se usa como compuerta blanda antes de exportar Oferta Word
+ * y Presupuesto Excel (ver `confirmExportWithWarnings`), para exigir una
+ * confirmación consciente en vez de exportar en silencio con un diseño que
+ * ya se sabe fuera de rango.
+ * @returns {string[]} lista de advertencias activas (vacía si no hay ninguna).
+ */
+function collectEngineeringWarnings() {
+  const warnings = [];
+
+  // RPM seleccionadas por encima de la RPM máxima recomendada (ver `calculate()`).
+  const rpmNote = document.getElementById('rpmWarningNote');
+  if (rpmNote && !rpmNote.classList.contains('hidden') && rpmNote.textContent.trim()) {
+    warnings.push(rpmNote.textContent.trim());
+  }
+
+  // Nivel de agitación fuera del rango recomendado para el proceso.
+  const nivelEl = document.getElementById('nivelAgitacion');
+  if (nivelEl && (nivelEl.classList.contains('status-warn') || nivelEl.classList.contains('status-error'))) {
+    const estado = document.getElementById('estadoAgitacion');
+    warnings.push(`Nivel de agitación: ${estado ? estado.value : 'fuera del rango recomendado'}`);
+  }
+
+  // Potencia requerida mayor a la del motor estándar más grande disponible
+  // (`selectMotor()`/`motorCercano` queda en '–' cuando no hay motor que cubra).
+  const motorEl = document.getElementById('motorCercano');
+  if (motorEl && motorEl.value === '–') {
+    warnings.push('La potencia requerida supera el motor estándar más grande disponible.');
+  }
+
+  // Eje fuera de rango: ningún tamaño comercial (1" a 8", SCH40/SCH80) del
+  // eje tubular cumple simultáneamente los criterios de corte y tensión
+  // calculados en `calculateOG()`.
+  const shearCells = document.querySelectorAll('[id^="og_shearOK_"]');
+  if (shearCells.length) {
+    const anyOk = [...shearCells].some(cell => {
+      const sizeId = cell.id.replace('og_shearOK_', '');
+      const tensCell = document.getElementById('og_tensOK_' + sizeId);
+      return cell.value === 'SI' && tensCell && tensCell.value === 'SI';
+    });
+    if (!anyOk) {
+      warnings.push('Ningún tamaño comercial de eje (1" a 8") cumple simultáneamente los criterios de corte y tensión; revise el diseño del eje.');
+    }
+  }
+
+  return warnings;
+}
+
+/**
+ * Muestra el resumen de advertencias activas y pide confirmación antes de
+ * continuar con la exportación. Si no hay advertencias, no interrumpe nada.
+ * @param {string[]} warnings  resultado de `collectEngineeringWarnings()`.
+ * @returns {boolean} true si se debe continuar con la exportación.
+ */
+function confirmExportWithWarnings(warnings) {
+  if (!warnings.length) return true;
+  const msg = 'Se detectaron las siguientes advertencias de ingeniería activas:\n\n'
+    + warnings.map(w => `- ${w}`).join('\n')
+    + '\n\n¿Desea continuar con la exportación de todas formas?';
+  return confirm(msg);
+}
+
+/**
  * Shows/hides the tank input groups according to the current cross-section
  * profile (circular/rectangular), main body geometry (cilíndrico/cónico) and
  * bottom shape (plano/cónico/toriesférico). Shared by the UI listeners and by
