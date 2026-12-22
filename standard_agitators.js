@@ -1,7 +1,7 @@
 'use strict';
 
 const STANDARD_PRODUCT_FIELDS = [
-  'motoreductorSeleccionado', 'cod_velocidad', 'cod_motor', 'cod_linterna',
+  'motoreductorSeleccionado', 'tipoMotorreductor', 'cod_velocidad', 'cod_motor', 'cod_linterna',
   'cod_sello', 'cod_material', 'cod_adicional',
   'sh_material', 'sh_diam_in', 'sh_schedule', 'sh_FS', 'sh_SF', 'sh_Sb',
   'sh_coup_diam', 'sh_coup_L', 'sh_D64', 'sh_D65',
@@ -21,6 +21,7 @@ function validateStandard(row) {
       typeof row.description !== 'string' || typeof row.active !== 'boolean') {
     throw new Error('Ficha de estándar inválida: id, modelo, descripción y estado son obligatorios.');
   }
+  row = cloneStandardData(row);
   const positive = (value, label, zero = false) => {
     if (typeof value !== 'number' || !Number.isFinite(value) || (zero ? value < 0 : value <= 0)) {
       throw new Error(row.model + ': revise ' + label + '.');
@@ -48,7 +49,12 @@ function validateStandard(row) {
   if (!['TUBULAR', 'MACIZO'].includes(p.construction)) throw new Error('Construcción del eje no válida.');
   if (!Array.isArray(p.percentages) || p.percentages.length !== 4) throw new Error('Faltan separaciones de propelas.');
   p.percentages.forEach(value => positive(value, 'separación', true));
-  if (!p.fields || STANDARD_PRODUCT_FIELDS.some(id => typeof p.fields[id] !== 'string')) {
+  if (p.fields && typeof p.fields === 'object' && !Array.isArray(p.fields) &&
+      !Object.hasOwn(p.fields, 'tipoMotorreductor')) {
+    p.fields.tipoMotorreductor = 'COAXIAL';
+  }
+  if (!p.fields || typeof p.fields !== 'object' || Array.isArray(p.fields) ||
+      STANDARD_PRODUCT_FIELDS.some(id => typeof p.fields[id] !== 'string')) {
     throw new Error('Faltan datos constructivos del agitador.');
   }
   if (!p.propellerData || typeof p.propellerData !== 'object') throw new Error('Falta referencia técnica de las propelas.');

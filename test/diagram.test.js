@@ -28,31 +28,47 @@ function diagramFixture(tankType = 'CIRCULAR', width = 2, length = 3) {
   return { app, document, svg };
 }
 
-test('el selector dibuja las tres variantes con linterna y etiqueta', () => {
+test('la linterna es independiente del tipo de motorreductor', () => {
   const { app, document, svg } = diagramFixture();
-  for (const [type, motorBody] of [
-    ['CONICO', 'x="-94" y="-75"'],
-    ['COAXIAL', 'x="-17" y="-82"'],
-    ['EJES_PARALELOS', 'x="-55" y="-82"'],
-  ]) {
+  for (const type of ['CONICO', 'COAXIAL', 'EJES_PARALELOS']) {
     document.getElementById('tipoMotorreductor').value = type;
-    app.drawTankDiagram();
-    assert.ok(svg.innerHTML.includes(motorBody), type);
-    assert.match(svg.innerHTML, /M -12 -29 h24 l3 24 h-30 Z/);
-    assert.match(svg.innerHTML, /15\.00 kW · 170 rpm/);
+    for (const selected of [false, true]) {
+      document.getElementById('cod_linterna').value = selected ? 'Con linterna' : 'Sin linterna';
+      app.drawTankDiagram();
+      assert.equal(svg.innerHTML.includes('data-component="linterna"'), selected, type);
+      assert.match(svg.innerHTML, /data-component="pletina"/);
+      assert.match(svg.innerHTML, /data-component="acople"/);
+      assert.match(svg.innerHTML, /15\.00 kW · 170 rpm/);
+    }
   }
+});
+
+test('la velocidad directa representa un motor con torreta, no un reductor', () => {
+  const { app, document, svg } = diagramFixture();
+  document.getElementById('tipoMotorreductor').value = 'CONICO';
+  document.getElementById('cod_velocidad').value = 'VELOCIDAD DIRECTA';
+  document.getElementById('cod_linterna').value = 'Con linterna';
+  app.drawTankDiagram();
+  assert.match(svg.innerHTML, /data-component="torreta"/);
+  assert.match(svg.innerHTML, /data-component="linterna"/);
+  assert.doesNotMatch(svg.innerHTML, /x="40" y="-45"/);
+  document.getElementById('cod_linterna').value = 'Sin linterna';
+  app.drawTankDiagram();
+  assert.match(svg.innerHTML, /data-component="torreta"/);
+  assert.doesNotMatch(svg.innerHTML, /data-component="linterna"/);
 });
 
 test('las vistas rectangulares mantienen la linterna sobre el tanque y los títulos separados', () => {
   const { app, document, svg } = diagramFixture('RECTANGULAR');
   document.getElementById('tipoMotorreductor').value = 'CONICO';
+  document.getElementById('cod_linterna').value = 'Con linterna';
   app.drawTankDiagram();
 
-  assert.equal((svg.innerHTML.match(/M -12 -29 h24 l3 24 h-30 Z/g) || []).length, 2);
+  assert.equal((svg.innerHTML.match(/data-component="linterna"/g) || []).length, 2);
   assert.equal((svg.innerHTML.match(/15\.00 kW · 170 rpm/g) || []).length, 1);
-  assert.match(svg.innerHTML, /y="27" text-anchor="middle"[\s\S]*?VISTA FRONTAL/);
-  assert.match(svg.innerHTML, /transform="translate\([^ ]+ 130\)"/);
-  assert.match(svg.attributes.viewBox, /^0 0 900 510$/);
+  assert.match(svg.innerHTML, /y="15" text-anchor="middle"[\s\S]*?VISTA FRONTAL/);
+  assert.match(svg.innerHTML, /transform="translate\([^ ]+ 150\)"/);
+  assert.match(svg.attributes.viewBox, /^0 0 900 530$/);
 });
 
 test('el tanque cuadrado usa una sola vista con el motor seleccionado', () => {
@@ -60,7 +76,7 @@ test('el tanque cuadrado usa una sola vista con el motor seleccionado', () => {
   document.getElementById('tipoMotorreductor').value = 'EJES_PARALELOS';
   app.drawTankDiagram();
 
-  assert.equal((svg.innerHTML.match(/M -12 -29 h24 l3 24 h-30 Z/g) || []).length, 1);
-  assert.match(svg.innerHTML, /x="-55" y="-82"/);
+  assert.equal((svg.innerHTML.match(/data-component="accionamiento"/g) || []).length, 1);
+  assert.match(svg.innerHTML, /x="5" y="-83"/);
   assert.match(svg.innerHTML, /Tanque rectangular \(planta cuadrada\)/);
 });

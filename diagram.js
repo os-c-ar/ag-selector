@@ -80,50 +80,65 @@ function _diagLegend(E, lgX, lgY, props, activePropNames) {
   });
 }
 
-function _diagGearmotor(E, cx, tY, motorType, motorLabel) {
+function _diagGearmotor(E, cx, tY, motorType, motorLabel, hasLantern, directDrive) {
   const outline = _DIAG_NAVY;
   const body = '#7798b1';
   const light = '#a8c1d1';
   E.push(`<g transform="translate(${cx} ${tY})" stroke="${outline}" stroke-width="1" stroke-linejoin="round">`);
 
-  if (motorType === 'CONICO') {
-    E.push(`<rect x="-94" y="-75" width="57" height="31" rx="4" fill="${body}"/>
-      <path d="M -94 -71 l-6 4 v15 l6 4 Z" fill="${light}"/>
-      <rect x="-70" y="-83" width="15" height="8" rx="1.5" fill="${body}"/>
-      <path d="M -70 -80 h15" fill="none"/>
-      <rect x="-38" y="-78" width="5" height="37" fill="${light}"/>
-      <rect x="-33" y="-72" width="12" height="25" fill="${body}"/>`);
-    for (let y = -71; y <= -48; y += 3) {
-      E.push(`<line x1="-90" y1="${y}" x2="-39" y2="${y}" stroke="${outline}" stroke-width="0.6"/>`);
+  const driveOffset = hasLantern ? -29 : 0;
+  E.push(`<g data-component="accionamiento" transform="translate(0 ${driveOffset})">`);
+  if (!directDrive && motorType === 'CONICO') {
+    E.push(`<rect x="-20" y="-43" width="42" height="34" rx="2" fill="${body}"/>
+      <rect x="-23" y="-12" width="48" height="7" fill="${light}"/>
+      <path d="M 22 -39 h13 l5 -4 v34 l-5 -4 h-13 Z" fill="${body}"/>
+      <rect x="40" y="-45" width="55" height="36" rx="4" fill="${body}"/>
+      <path d="M 95 -42 l6 4 v22 l-6 4 Z" fill="${light}"/>
+      <rect x="57" y="-53" width="17" height="8" rx="1.5" fill="${light}"/>`);
+    for (let y = -41; y <= -13; y += 4) {
+      E.push(`<line x1="43" y1="${y}" x2="92" y2="${y}" stroke-width="0.7"/>`);
     }
-    E.push(`<rect x="-22" y="-76" width="44" height="35" rx="2" fill="${body}"/>
-      <path d="M -19 -73 h38 v25 Z" fill="${light}"/>
-      <path d="M -17 -72 l22 22 M -11 -72 l22 22 M -5 -72 l22 22 M 1 -72 l17 17"
-        fill="none" stroke-width="0.7"/>
-      <path d="M -10 -41 h20 v8 h-20 Z" fill="${body}"/>`);
   } else {
-    const motorX = motorType === 'EJES_PARALELOS' ? -55 : -17;
-    E.push(`<rect x="${motorX}" y="-82" width="34" height="38" rx="4" fill="${body}"/>
-      <rect x="${motorX + 8}" y="-87" width="17" height="5" rx="1" fill="${light}"/>`);
-    for (let y = -77; y <= -48; y += 4) {
-      E.push(`<line x1="${motorX + 3}" y1="${y}" x2="${motorX + 31}" y2="${y}" stroke-width="0.7"/>`);
+    const motorX = !directDrive && motorType === 'EJES_PARALELOS' ? 5 : -17;
+    E.push(`<rect x="${motorX}" y="-83" width="34" height="42" rx="3" fill="${body}"/>
+      <rect x="${motorX - 2}" y="-88" width="38" height="7" rx="1" fill="${light}"/>
+      <rect x="${motorX + 3}" y="-70" width="9" height="13" rx="1" fill="${light}"/>`);
+    for (let x = motorX + 4; x < motorX + 33; x += 4) {
+      E.push(`<line x1="${x}" y1="-79" x2="${x}" y2="-44" stroke-width="0.7"/>`);
     }
-    if (motorType === 'EJES_PARALELOS') {
-      E.push(`<path d="M -51 -44 h36 v6 h-36 Z" fill="${light}"/>`);
+    if (directDrive) {
+      E.push(`<g data-component="torreta"><rect x="-22" y="-41" width="44" height="5" fill="${light}"/>
+        <rect x="-17" y="-36" width="34" height="26" fill="${body}"/>
+        <rect x="-7" y="-32" width="14" height="18" fill="${light}"/>
+        <rect x="-22" y="-10" width="44" height="5" fill="${light}"/></g>`);
+    } else if (motorType === 'EJES_PARALELOS') {
+      E.push(`<path d="M -24 -41 h50 v7 h-50 Z M -28 -34 h50 v23 h-50 Z" fill="${body}"/>
+        <rect x="-24" y="-11" width="48" height="6" fill="${light}"/>`);
+    } else {
+      E.push(`<rect x="-21" y="-41" width="42" height="7" fill="${light}"/>
+        <rect x="-23" y="-34" width="46" height="23" rx="2" fill="${body}"/>
+        <rect x="-25" y="-11" width="50" height="6" fill="${light}"/>`);
     }
-    E.push(`<rect x="-22" y="-44" width="44" height="11" rx="2" fill="${body}"/>`);
   }
+  E.push('</g>');
 
-  E.push(`<rect x="-18" y="-34" width="36" height="5" fill="${light}"/>
-    <path d="M -12 -29 h24 l3 24 h-30 Z" fill="${body}"/>
-    <path d="M -7 -28 v21 M 7 -28 v21" fill="none" stroke-width="0.7"/>
-    <rect x="-20" y="-5" width="40" height="5" fill="${light}"/>
-    <circle cx="-16" cy="-2.5" r="1" fill="${outline}"/>
-    <circle cx="16" cy="-2.5" r="1" fill="${outline}"/>
-    </g>`);
+  if (hasLantern) {
+    E.push(`<g data-component="linterna"><rect x="-22" y="-34" width="44" height="5" fill="${light}"/>
+      <rect x="-17" y="-29" width="34" height="24" fill="${body}"/>
+      <path d="M -12 -27 v20 M 12 -27 v20" fill="none" stroke-width="0.7"/></g>`);
+  }
+  E.push(`<g data-component="pletina"><rect x="-33" y="-5" width="66" height="5" fill="${light}"/>
+    <circle cx="-27" cy="-2.5" r="1" fill="${outline}"/>
+    <circle cx="27" cy="-2.5" r="1" fill="${outline}"/></g>
+    <g data-component="acople"><rect x="-6" y="0" width="12" height="9" fill="${body}"/>
+    <circle cx="0" cy="4.5" r="1" fill="${outline}"/></g></g>`);
   if (motorLabel) {
-    E.push(`<text x="${cx + 29}" y="${tY - 55}" font-size="12" fill="${_DIAG_NAVY}"
-      font-weight="600" font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
+    const conical = !directDrive && motorType === 'CONICO';
+    const labelX = conical ? cx - 30 : cx + 48;
+    const labelY = tY + driveOffset - (conical ? 25 : 62);
+    E.push(`<text x="${labelX}" y="${labelY}" text-anchor="${conical ? 'end' : 'start'}"
+      font-size="12" fill="${_DIAG_NAVY}" font-weight="600"
+      font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
   }
 }
 
@@ -138,7 +153,7 @@ function _diagRenderPanel(E, ctx) {
     alturaUtil, liquidY, bafles, bafRefDim,
     props, propH, clearance,
     widthLabel, showPositions, showTitle,
-    profile, panelId, motorLabel = null, motorType = 'COAXIAL',
+    profile, panelId, motorLabel = null, motorType = 'COAXIAL', hasLantern = false, directDrive = false,
     shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
   } = ctx;
 
@@ -156,7 +171,7 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<defs><clipPath id="${clipId}"><path d="${tankPath}"/></clipPath></defs>`);
 
   if (showTitle) {
-    E.push(`<text x="${cx}" y="${tY - 103}" text-anchor="middle"
+    E.push(`<text x="${cx}" y="${tY - 135}" text-anchor="middle"
       font-size="12.5" font-weight="700" fill="${_DIAG_NAVY}"
       font-family="Segoe UI,sans-serif">${showTitle}</text>`);
   }
@@ -235,7 +250,7 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<line x1="${cx - liquidHalfWidth}" y1="${liquidY}" x2="${cx + liquidHalfWidth}" y2="${liquidY}"
     stroke="${_DIAG_BLUEMID}" stroke-width="1.5" stroke-dasharray="8,4"/>`);
 
-  _diagGearmotor(E, cx, tY, motorType, motorLabel);
+  _diagGearmotor(E, cx, tY, motorType, motorLabel, hasLantern, directDrive);
 
   /* Width dimension (bottom) */
   const botArrY = tBot + 22;
@@ -317,6 +332,8 @@ function drawTankDiagram() {
     ? `${motorPower} kW · ${motorRpmVal.toFixed(0)} rpm`
     : null;
   const motorType = document.getElementById('tipoMotorreductor')?.value || 'COAXIAL';
+  const hasLantern = document.getElementById('cod_linterna')?.value === 'Con linterna';
+  const directDrive = document.getElementById('cod_velocidad')?.value === 'VELOCIDAD DIRECTA';
 
   /* Propeller data [0]=P1 (bottom) … [3]=P4 (top) */
   const props = [1, 2, 3, 4].map(n => {
@@ -361,6 +378,7 @@ function drawTankDiagram() {
       alturaUtil, alturaTotal, bafles, props, clearance, propH,
       activePropNames, profile, tankDiam, diamBottom: shape.diamBottom, bodyConico: shape.bodyConico,
       shapeKind, shapeHeight: shape.shapeHeight, shapeBottomDiam: shape.shapeBottomDiam, motorLabel, motorType,
+      hasLantern, directDrive,
     });
     return;
   }
@@ -374,7 +392,7 @@ function drawTankDiagram() {
   }
   _drawRectangularDiagram(svg, {
     alturaUtil, alturaTotal, bafles, props, clearance, propH,
-    activePropNames, ancho, longitud, motorLabel, motorType,
+    activePropNames, ancho, longitud, motorLabel, motorType, hasLantern, directDrive,
   });
 }
 
@@ -392,10 +410,11 @@ function _drawCircularDiagram(svg, p) {
     alturaUtil, alturaTotal, bafles, props, clearance, propH,
     activePropNames, profile, tankDiam, diamBottom = tankDiam, bodyConico = false,
     shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0, motorLabel = null, motorType = 'COAXIAL',
+    hasLantern = false, directDrive = false,
   } = p;
 
-  const W = 580, H = 490;
-  const ML = 90, MR = 150, MT = 105, MB = 62;
+  const W = 580, H = 510;
+  const ML = 90, MR = 150, MT = 125, MB = 62;
   const drawW = W - ML - MR;
   const drawH = H - MT - MB;
 
@@ -418,7 +437,7 @@ function _drawCircularDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: tankDiam,
     props, propH, clearance,
-    motorLabel, motorType,
+    motorLabel, motorType, hasLantern, directDrive,
     widthLabel,
     showPositions: true, showTitle: null,
     profile, panelId: 'c',
@@ -448,10 +467,11 @@ function _drawCircularDiagram(svg, p) {
 }
 
 function _drawSquareDiagram(svg, p) {
-  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, motorLabel = null, motorType = 'COAXIAL' } = p;
+  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, motorLabel = null,
+    motorType = 'COAXIAL', hasLantern = false, directDrive = false } = p;
 
-  const W = 580, H = 490;
-  const ML = 90, MR = 150, MT = 105, MB = 62;
+  const W = 580, H = 510;
+  const ML = 90, MR = 150, MT = 125, MB = 62;
   const drawW = W - ML - MR;
   const drawH = H - MT - MB;
 
@@ -470,7 +490,7 @@ function _drawSquareDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    motorLabel, motorType,
+    motorLabel, motorType, hasLantern, directDrive,
     widthLabel: `Ancho = Longitud = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: null,
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'sq',
@@ -495,7 +515,8 @@ function _drawSquareDiagram(svg, p) {
 }
 
 function _drawRectangularDiagram(svg, p) {
-  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, longitud, motorLabel = null, motorType = 'COAXIAL' } = p;
+  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, longitud,
+    motorLabel = null, motorType = 'COAXIAL', hasLantern = false, directDrive = false } = p;
 
   /* Square tank (ancho === longitud): a single view is enough */
   if (Math.abs(ancho - longitud) < 0.005) {
@@ -503,8 +524,8 @@ function _drawRectangularDiagram(svg, p) {
     return;
   }
 
-  const W = 900, H = 510;
-  const MR = 150, MT = 130, MB = 62;
+  const W = 900, H = 530;
+  const MR = 150, MT = 150, MB = 62;
   const GAP = 60;                         // space between the two panels (height dimension lives here)
   const ML = 100;
   const drawW = W - ML - MR - GAP;
@@ -535,7 +556,7 @@ function _drawRectangularDiagram(svg, p) {
     tX: t1X, tW: t1W, tY, tBot, sc, cx: cx1, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    motorLabel, motorType,
+    motorLabel, motorType, hasLantern, directDrive,
     widthLabel: `Ancho = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: 'VISTA FRONTAL (ANCHO)',
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'r1',
@@ -545,7 +566,7 @@ function _drawRectangularDiagram(svg, p) {
     tX: t2X, tW: t2W, tY, tBot, sc, cx: cx2, Y,
     alturaUtil, liquidY, bafles, bafRefDim: longitud,
     props, propH, clearance,
-    motorType,
+    motorType, hasLantern, directDrive,
     widthLabel: `Longitud = ${longitud.toFixed(2)} m`,
     showPositions: false, showTitle: 'VISTA LATERAL (LONGITUD)',
     profile: [{ h: 0, d: longitud }, { h: alturaTotal, d: longitud }], panelId: 'r2',

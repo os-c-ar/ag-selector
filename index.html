@@ -645,7 +645,7 @@
           </div>
 
           <div class="form-row">
-            <label class="field-label">Tipo de motorreductor:</label>
+            <label class="field-label" for="tipoMotorreductor">Tipo de motorreductor (velocidad reducida):</label>
             <select id="tipoMotorreductor" class="input-select" onchange="calculate()">
               <option value="COAXIAL">Coaxial</option>
               <option value="EJES_PARALELOS">Ejes paralelos</option>
@@ -836,7 +836,7 @@
 
           <div class="cod-row">
             <label class="cod-lbl">Manejo de velocidad:</label>
-            <select id="cod_velocidad" class="input-select" onchange="buildAgitatorCode()">
+            <select id="cod_velocidad" class="input-select" onchange="buildAgitatorCode(); drawTankDiagram()">
               <option value="VELOCIDAD REDUCIDA">VELOCIDAD REDUCIDA</option>
               <option value="VELOCIDAD DIRECTA">VELOCIDAD DIRECTA</option>
             </select>
@@ -856,7 +856,7 @@
 
           <div class="cod-row">
             <label class="cod-lbl">Linterna:</label>
-            <select id="cod_linterna" class="input-select" onchange="buildAgitatorCode()">
+            <select id="cod_linterna" class="input-select" onchange="buildAgitatorCode(); drawTankDiagram()">
               <option value="Sin linterna">Sin linterna</option>
               <option value="Con linterna">Con linterna</option>
             </select>

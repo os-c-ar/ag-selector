@@ -188,6 +188,7 @@ function gatherSelectionData() {
     // 4. Final fields
     agitadorSeleccionado:     v('agitadorSeleccionado'),
     motoreductorSeleccionado: v('motoreductorSeleccionado'),
+    tipoMotorreductor:        v('tipoMotorreductor'),
     comentarios:              v('comentarios'),
     comentariosInternas:      v('comentariosInternas'),
 
@@ -327,6 +328,8 @@ function restoreSelectionData(rec) {
   // 4. Final fields
   sv('agitadorSeleccionado',     rec.agitadorSeleccionado);
   sv('motoreductorSeleccionado', rec.motoreductorSeleccionado);
+  sv('tipoMotorreductor', rec.tipoMotorreductor ?? rec.agitatorProductFields?.tipoMotorreductor ??
+    rec.standardApplication?.standard?.product?.fields?.tipoMotorreductor ?? 'COAXIAL');
   sv('comentarios',              rec.comentarios);
   sv('comentariosInternas',      rec.comentariosInternas);
   if (typeof renderComentariosFromString === 'function') {

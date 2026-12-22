@@ -2210,6 +2210,26 @@ la oferta, por lo que su imagen exportada refleja el nuevo dibujo.
 vistas circular, cuadrada y rectangular; revisión visual en navegador de las tres variantes.
 
 ---
+## 2026-12-22 — Accionamiento y linterna independientes en el diagrama
+
+**Solicitud:** usar los planos compartidos como referencia para las configuraciones coaxial,
+cónica y de ejes paralelos, y mostrar la linterna de rodamientos solo cuando esté seleccionada.
+
+**Cambios:** el diagrama separa accionamiento, linterna opcional, pletina y acople. La selección
+«Con linterna» o «Sin linterna» actualiza las vistas inmediatamente. En velocidad directa se
+representa un motor con torreta en lugar de un motorreductor; en velocidad reducida se utiliza el
+tipo seleccionado. Los tres tipos de motorreductor se conservaron y se ajustaron las formas del
+conjunto superior. Las figuras son esquemáticas y no establecen dimensiones de fabricación.
+
+El tipo de motorreductor se guarda en las selecciones y estándares. Los registros y estándares
+anteriores que no incluyen ese campo se recuperan como coaxiales, el valor original por defecto.
+La imagen del diagrama utilizada en la oferta refleja la configuración seleccionada.
+
+**Validación:** pruebas de las combinaciones con y sin linterna, accionamiento directo, vistas y
+compatibilidad de registros y estándares anteriores; revisión visual en navegador y generación
+de la imagen PNG usada en la oferta.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
