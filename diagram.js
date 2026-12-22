@@ -80,6 +80,53 @@ function _diagLegend(E, lgX, lgY, props, activePropNames) {
   });
 }
 
+function _diagGearmotor(E, cx, tY, motorType, motorLabel) {
+  const outline = _DIAG_NAVY;
+  const body = '#7798b1';
+  const light = '#a8c1d1';
+  E.push(`<g transform="translate(${cx} ${tY})" stroke="${outline}" stroke-width="1" stroke-linejoin="round">`);
+
+  if (motorType === 'CONICO') {
+    E.push(`<rect x="-94" y="-75" width="57" height="31" rx="4" fill="${body}"/>
+      <path d="M -94 -71 l-6 4 v15 l6 4 Z" fill="${light}"/>
+      <rect x="-70" y="-83" width="15" height="8" rx="1.5" fill="${body}"/>
+      <path d="M -70 -80 h15" fill="none"/>
+      <rect x="-38" y="-78" width="5" height="37" fill="${light}"/>
+      <rect x="-33" y="-72" width="12" height="25" fill="${body}"/>`);
+    for (let y = -71; y <= -48; y += 3) {
+      E.push(`<line x1="-90" y1="${y}" x2="-39" y2="${y}" stroke="${outline}" stroke-width="0.6"/>`);
+    }
+    E.push(`<rect x="-22" y="-76" width="44" height="35" rx="2" fill="${body}"/>
+      <path d="M -19 -73 h38 v25 Z" fill="${light}"/>
+      <path d="M -17 -72 l22 22 M -11 -72 l22 22 M -5 -72 l22 22 M 1 -72 l17 17"
+        fill="none" stroke-width="0.7"/>
+      <path d="M -10 -41 h20 v8 h-20 Z" fill="${body}"/>`);
+  } else {
+    const motorX = motorType === 'EJES_PARALELOS' ? -55 : -17;
+    E.push(`<rect x="${motorX}" y="-82" width="34" height="38" rx="4" fill="${body}"/>
+      <rect x="${motorX + 8}" y="-87" width="17" height="5" rx="1" fill="${light}"/>`);
+    for (let y = -77; y <= -48; y += 4) {
+      E.push(`<line x1="${motorX + 3}" y1="${y}" x2="${motorX + 31}" y2="${y}" stroke-width="0.7"/>`);
+    }
+    if (motorType === 'EJES_PARALELOS') {
+      E.push(`<path d="M -51 -44 h36 v6 h-36 Z" fill="${light}"/>`);
+    }
+    E.push(`<rect x="-22" y="-44" width="44" height="11" rx="2" fill="${body}"/>`);
+  }
+
+  E.push(`<rect x="-18" y="-34" width="36" height="5" fill="${light}"/>
+    <path d="M -12 -29 h24 l3 24 h-30 Z" fill="${body}"/>
+    <path d="M -7 -28 v21 M 7 -28 v21" fill="none" stroke-width="0.7"/>
+    <rect x="-20" y="-5" width="40" height="5" fill="${light}"/>
+    <circle cx="-16" cy="-2.5" r="1" fill="${outline}"/>
+    <circle cx="16" cy="-2.5" r="1" fill="${outline}"/>
+    </g>`);
+  if (motorLabel) {
+    E.push(`<text x="${cx + 29}" y="${tY - 55}" font-size="12" fill="${_DIAG_NAVY}"
+      font-weight="600" font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
+  }
+}
+
 /**
  * Renders one elevation panel (tank cross-section + shaft + propellers) into E.
  * All vertical placement (sc, tY, tBot, Y()) is shared across panels so that
@@ -90,7 +137,6 @@ function _diagRenderPanel(E, ctx) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim,
     props, propH, clearance,
-    mTop, mH, mW,
     widthLabel, showPositions, showTitle,
     profile, panelId, motorLabel = null, motorType = 'COAXIAL',
     shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
@@ -110,7 +156,7 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<defs><clipPath id="${clipId}"><path d="${tankPath}"/></clipPath></defs>`);
 
   if (showTitle) {
-    E.push(`<text x="${cx}" y="${tY - 26}" text-anchor="middle"
+    E.push(`<text x="${cx}" y="${tY - 103}" text-anchor="middle"
       font-size="12.5" font-weight="700" fill="${_DIAG_NAVY}"
       font-family="Segoe UI,sans-serif">${showTitle}</text>`);
   }
@@ -137,7 +183,7 @@ function _diagRenderPanel(E, ctx) {
 
   /* Shaft */
   const shaftThk  = Math.max(Math.min(tW * 0.025, 6), 3.5);
-  const shaftTopY = mTop + mH;
+  const shaftTopY = tY;
   const shaftBotY = Y(clearance);
   const shaftLen  = shaftBotY - shaftTopY;
   E.push(`<rect x="${cx - shaftThk / 2}" y="${shaftTopY}"
@@ -189,100 +235,7 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<line x1="${cx - liquidHalfWidth}" y1="${liquidY}" x2="${cx + liquidHalfWidth}" y2="${liquidY}"
     stroke="${_DIAG_BLUEMID}" stroke-width="1.5" stroke-dasharray="8,4"/>`);
 
-  /* Motorreductor: representación variable según `motorType` (coaxial,
-     ejes paralelos o engranajes cónicos), manteniendo el eje de salida
-     centrado en `cx` y el borde inferior en `mTop + mH` para no alterar
-     el acople con el eje del agitador. Todas las variantes incluyen,
-     justo sobre el tanque, la "linterna de rodamientos" (bearing
-     pedestal): un cuerpo cilíndrico con bridas arriba y abajo que aloja
-     los rodamientos del eje antes de entrar al tanque. */
-  const gbX = cx - mW / 2;
-  let labelX = cx + mW / 2 + 9;
-  const pedH = mH * 0.3;
-  const pedW = mW * 0.4;
-  const pedX = cx - pedW / 2;
-  const pedY = mTop + mH - pedH;      // bottom-anchored: shaft still starts at mTop + mH
-  const topH = mH - pedH;             // vertical budget left for motor + reductor
-  const _PED_FILL = '#5b7a99';
-
-  if (motorType === 'CONICO') {
-    /* Engranajes cónicos (right-angle): el motor es un cilindro horizontal
-       con aletas de refrigeración, acoplado a una caja reductora en
-       ángulo recto (helicoidal-cónica) que gira la transmisión 90° hacia
-       el eje de salida vertical, sobre la linterna de rodamientos. */
-    const capsuleH = topH * 0.6;
-    const capsuleW = mW * 0.56;
-    const capX = gbX;
-    const capY = mTop + topH * 0.04;
-
-    E.push(`<rect x="${capX}" y="${capY}" width="${capsuleW}" height="${capsuleH}"
-      fill="${_DIAG_NAVY}" rx="${capsuleH / 2}"/>`);
-    const finCount = 3;
-    for (let i = 1; i <= finCount; i++) {
-      const fx = capX + (capsuleW * i) / (finCount + 1);
-      E.push(`<line x1="${fx}" y1="${capY + 2}" x2="${fx}" y2="${capY + capsuleH - 2}"
-        stroke="rgba(255,255,255,0.55)" stroke-width="1.1"/>`);
-    }
-    const boxLeftX = capX + capsuleW - 4;
-    const boxRightX = gbX + mW;
-    E.push(`<path d="M ${boxLeftX} ${capY}
-      L ${boxRightX} ${capY + capsuleH * 0.22}
-      L ${cx + mW * 0.1} ${pedY}
-      L ${boxLeftX - 2} ${pedY} Z"
-      fill="${_DIAG_NAVY}" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>`);
-    labelX = boxRightX + 9;
-  } else if (motorType === 'EJES_PARALELOS') {
-    /* Ejes paralelos: motor montado al costado de la reductora, a la
-       misma altura, con su eje paralelo (pero desplazado) al de salida. */
-    const gbW = mW * 0.6;
-    const moW = mW - gbW - mW * 0.06;
-    const moX = gbX + gbW + mW * 0.06;
-    const moH = topH * 0.72;
-    const moY = mTop + (topH - moH) / 2;
-
-    E.push(`<rect x="${gbX}" y="${mTop}" width="${gbW}" height="${topH}"
-      fill="${_DIAG_NAVY}" rx="3.5"/>`);
-    E.push(`<rect x="${moX}" y="${moY}" width="${moW}" height="${moH}"
-      fill="${_DIAG_NAVY}" rx="${moH / 2}"/>`);
-    const finCount = 3;
-    for (let i = 1; i <= finCount; i++) {
-      const fx = moX + (moW * i) / (finCount + 1);
-      E.push(`<line x1="${fx}" y1="${moY + 2}" x2="${fx}" y2="${moY + moH - 2}"
-        stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>`);
-    }
-  } else {
-    /* Coaxial (por defecto): motor apilado en línea sobre la reductora,
-       compartiendo el mismo eje vertical de salida. */
-    const moH = topH * 0.46;
-    const gbH = topH - moH;
-    const moW = mW * 0.46;
-    const moX = cx - moW / 2;
-
-    E.push(`<rect x="${moX}" y="${mTop}" width="${moW}" height="${moH}"
-      fill="${_DIAG_NAVY}" rx="4"/>`);
-    const finCount = 3;
-    for (let i = 1; i <= finCount; i++) {
-      const fy = mTop + (moH * i) / (finCount + 1);
-      E.push(`<line x1="${moX + 2}" y1="${fy}" x2="${moX + moW - 2}" y2="${fy}"
-        stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>`);
-    }
-    E.push(`<rect x="${gbX}" y="${mTop + moH}" width="${mW}" height="${gbH}"
-      fill="${_DIAG_NAVY}" rx="3.5"/>`);
-  }
-
-  /* Linterna de rodamientos (bearing pedestal), común a las 3 variantes */
-  E.push(`<rect x="${pedX}" y="${pedY}" width="${pedW}" height="${pedH}"
-    fill="${_PED_FILL}" rx="1.5"/>`);
-  E.push(`<rect x="${pedX - 2.5}" y="${pedY - 1.5}" width="${pedW + 5}" height="3"
-    fill="${_DIAG_NAVY}"/>`);
-  E.push(`<rect x="${pedX - 2.5}" y="${pedY + pedH - 1.5}" width="${pedW + 5}" height="3"
-    fill="${_DIAG_NAVY}"/>`);
-
-  if (motorLabel) {
-    E.push(`<text x="${labelX}" y="${mTop + topH / 2 + 4}"
-      font-size="12" fill="${_DIAG_NAVY}" font-weight="600"
-      font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
-  }
+  _diagGearmotor(E, cx, tY, motorType, motorLabel);
 
   /* Width dimension (bottom) */
   const botArrY = tBot + 22;
@@ -441,8 +394,8 @@ function _drawCircularDiagram(svg, p) {
     shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0, motorLabel = null, motorType = 'COAXIAL',
   } = p;
 
-  const W = 580, H = 440;
-  const ML = 90, MR = 150, MT = 55, MB = 62;
+  const W = 580, H = 490;
+  const ML = 90, MR = 150, MT = 105, MB = 62;
   const drawW = W - ML - MR;
   const drawH = H - MT - MB;
 
@@ -454,8 +407,6 @@ function _drawCircularDiagram(svg, p) {
   const cx   = tX + tW / 2;
   const Y    = h => tBot - h * sc;
   const liquidY = Y(alturaUtil);
-  const mH = 30, mW = Math.min(Math.max(tW * 0.3, 32), 52);
-  const mTop = tY - mH - 4;
 
   const E = [_diagDefs()];
 
@@ -467,7 +418,7 @@ function _drawCircularDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: tankDiam,
     props, propH, clearance,
-    mTop, mH, mW, motorLabel, motorType,
+    motorLabel, motorType,
     widthLabel,
     showPositions: true, showTitle: null,
     profile, panelId: 'c',
@@ -499,8 +450,8 @@ function _drawCircularDiagram(svg, p) {
 function _drawSquareDiagram(svg, p) {
   const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, motorLabel = null, motorType = 'COAXIAL' } = p;
 
-  const W = 580, H = 440;
-  const ML = 90, MR = 150, MT = 55, MB = 62;
+  const W = 580, H = 490;
+  const ML = 90, MR = 150, MT = 105, MB = 62;
   const drawW = W - ML - MR;
   const drawH = H - MT - MB;
 
@@ -512,8 +463,6 @@ function _drawSquareDiagram(svg, p) {
   const cx   = tX + tW / 2;
   const Y    = h => tBot - h * sc;
   const liquidY = Y(alturaUtil);
-  const mH = 30, mW = Math.min(Math.max(tW * 0.3, 32), 52);
-  const mTop = tY - mH - 4;
 
   const E = [_diagDefs()];
 
@@ -521,7 +470,7 @@ function _drawSquareDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    mTop, mH, mW, motorLabel, motorType,
+    motorLabel, motorType,
     widthLabel: `Ancho = Longitud = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: null,
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'sq',
@@ -554,8 +503,8 @@ function _drawRectangularDiagram(svg, p) {
     return;
   }
 
-  const W = 900, H = 460;
-  const MR = 150, MT = 80, MB = 62;
+  const W = 900, H = 510;
+  const MR = 150, MT = 130, MB = 62;
   const GAP = 60;                         // space between the two panels (height dimension lives here)
   const ML = 100;
   const drawW = W - ML - MR - GAP;
@@ -580,18 +529,13 @@ function _drawRectangularDiagram(svg, p) {
   const t2X = panel2SlotX + (panelMaxW - t2W) / 2;
   const cx2 = t2X + t2W / 2;
 
-  const mH = 30;
-  const mW1 = Math.min(Math.max(t1W * 0.3, 32), 52);
-  const mW2 = Math.min(Math.max(t2W * 0.3, 32), 52);
-  const mTop = tY - mH - 4;
-
   const E = [_diagDefs()];
 
   _diagRenderPanel(E, {
     tX: t1X, tW: t1W, tY, tBot, sc, cx: cx1, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    mTop, mH, mW: mW1, motorLabel, motorType,
+    motorLabel, motorType,
     widthLabel: `Ancho = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: 'VISTA FRONTAL (ANCHO)',
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'r1',
@@ -601,7 +545,7 @@ function _drawRectangularDiagram(svg, p) {
     tX: t2X, tW: t2W, tY, tBot, sc, cx: cx2, Y,
     alturaUtil, liquidY, bafles, bafRefDim: longitud,
     props, propH, clearance,
-    mTop, mH, mW: mW2, motorType,
+    motorType,
     widthLabel: `Longitud = ${longitud.toFixed(2)} m`,
     showPositions: false, showTitle: 'VISTA LATERAL (LONGITUD)',
     profile: [{ h: 0, d: longitud }, { h: alturaTotal, d: longitud }], panelId: 'r2',

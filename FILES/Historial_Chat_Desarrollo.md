@@ -2194,6 +2194,22 @@ acople del eje con el tanque (sigue siendo `mTop + mH`, ahora con mayor presupue
 verificación visual manual en navegador comparando con la imagen de referencia.
 
 ---
+## 2026-12-22 — Detalle del motorreductor según imagen de referencia
+
+**Solicitud:** aproximar la parte superior del diagrama general a la imagen compartida del
+motorreductor de engranajes cónicos con linterna de rodamientos.
+
+**Cambios:** se redibujó el motor horizontal con aletas y caja de conexiones, la caja reductora
+y la linterna con bridas apoyada sobre el tanque. Las variantes coaxial y de ejes paralelos
+conservan sus propias disposiciones. Se reservó más espacio sobre el tanque y se desplazaron
+los títulos de las vistas rectangulares para evitar superposiciones. El conjunto sigue siendo
+una representación esquemática, no un plano dimensional. El diagrama también se utiliza en
+la oferta, por lo que su imagen exportada refleja el nuevo dibujo.
+
+**Validación:** `npm test` (42/42), incluidas pruebas del diagrama para las tres variantes y las
+vistas circular, cuadrada y rectangular; revisión visual en navegador de las tres variantes.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
