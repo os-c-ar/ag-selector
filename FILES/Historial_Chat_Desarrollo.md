@@ -2089,6 +2089,41 @@ variable en el encabezado o pie de página, y confirmar que se reemplaza correct
 documento final.
 
 ---
+
+## 2026-12-22 — Mejora estética (fuera de backlog formal): motorreductor realista en el "DIAGRAMA GENERAL"
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** el usuario pausó la ejecución del plan formal de Fase 2 para pedir una mejora
+visual puntual: en el diagrama general (tanque + agitador), el bloque "MOTOR" debía representar
+un motorreductor (motor + reductor), no un motor simple, y debía mostrar una etiqueta con la
+potencia y la velocidad de salida del motorreductor.
+
+**Cambio realizado** en `diagram.js`:
+- `drawTankDiagram()` ahora lee `#motorCercano` (potencia del motor estándar más cercano, ya
+  calculada por `calculator.js`) y `#rpm` (rpm de operación del agitador, que equivale a la
+  velocidad de salida del motorreductor) y arma un texto `motorLabel` (p. ej. "7.50 kW · 170 rpm"),
+  o `null` si falta alguno de los dos valores.
+- `motorLabel` se propaga a través de `_drawCircularDiagram`, `_drawSquareDiagram` y
+  `_drawRectangularDiagram` (solo en el panel de vista frontal, para no duplicar la etiqueta en
+  las dos proyecciones del tanque rectangular) hasta `_diagRenderPanel`.
+- En `_diagRenderPanel`, el antiguo rectángulo único con el texto "MOTOR" se reemplazó por un
+  ícono de dos piezas dentro de la misma huella (`mW`×`mH`) ya reservada: una caja reductora
+  (rectángulo con esquinas redondeadas, acoplada al eje) y, a un costado, un cilindro más pequeño
+  que representa el motor, con 3 líneas finas que simulan las aletas de refrigeración típicas de
+  un motor TEFC. Cuando `motorLabel` existe, se agrega como texto junto al conjunto (mismo estilo
+  que las etiquetas de diámetro de hélice).
+
+**Implicaciones:** cambio puramente visual, sin impacto en cálculos ni en datos exportados. Si no
+hay motor seleccionado (`motorCercano === '–'`) o no hay rpm válida, el ícono se dibuja igual pero
+sin la etiqueta de potencia/velocidad (igual que antes no se mostraba ningún dato numérico).
+
+**Validación:** `node --check diagram.js` sin errores; `npm test` 39/39 sin regresiones (no hay
+suite automatizada para `diagram.js`, que es código de renderizado SVG/DOM puro — igual
+limitación documentada para otros módulos de UI). Pendiente verificación visual manual en
+navegador.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

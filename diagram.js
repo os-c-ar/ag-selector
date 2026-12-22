@@ -92,7 +92,7 @@ function _diagRenderPanel(E, ctx) {
     props, propH, clearance,
     mTop, mH, mW,
     widthLabel, showPositions, showTitle,
-    profile, panelId,
+    profile, panelId, motorLabel = null,
     shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
   } = ctx;
 
@@ -189,12 +189,30 @@ function _diagRenderPanel(E, ctx) {
   E.push(`<line x1="${cx - liquidHalfWidth}" y1="${liquidY}" x2="${cx + liquidHalfWidth}" y2="${liquidY}"
     stroke="${_DIAG_BLUEMID}" stroke-width="1.5" stroke-dasharray="8,4"/>`);
 
-  /* Motor block */
-  E.push(`<rect x="${cx - mW / 2}" y="${mTop}" width="${mW}" height="${mH}"
-    fill="${_DIAG_NAVY}" rx="4"/>`);
-  E.push(`<text x="${cx}" y="${mTop + mH / 2 + 3.5}"
-    text-anchor="middle" font-size="10.5" fill="white"
-    font-family="Segoe UI,sans-serif" font-weight="700" letter-spacing="0.4">MOTOR</text>`);
+  /* Motorreductor: caja reductora (acoplada al eje) + motor cilíndrico con
+     aletas de refrigeración, montado al costado de la reductora. */
+  const gbW = mW * 0.6;                      // gearbox (reducer) width
+  const moW = mW - gbW - mW * 0.06;          // motor cylinder width
+  const gbX = cx - mW / 2;
+  const moX = gbX + gbW + mW * 0.06;
+  const moH = mH * 0.72;
+  const moY = mTop + (mH - moH) / 2;
+
+  E.push(`<rect x="${gbX}" y="${mTop}" width="${gbW}" height="${mH}"
+    fill="${_DIAG_NAVY}" rx="3.5"/>`);
+  E.push(`<rect x="${moX}" y="${moY}" width="${moW}" height="${moH}"
+    fill="${_DIAG_NAVY}" rx="${moH / 2}"/>`);
+  const finCount = 3;
+  for (let i = 1; i <= finCount; i++) {
+    const fx = moX + (moW * i) / (finCount + 1);
+    E.push(`<line x1="${fx}" y1="${moY + 2}" x2="${fx}" y2="${moY + moH - 2}"
+      stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>`);
+  }
+  if (motorLabel) {
+    E.push(`<text x="${cx + mW / 2 + 9}" y="${mTop + mH / 2 + 4}"
+      font-size="12" fill="${_DIAG_NAVY}" font-weight="600"
+      font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
+  }
 
   /* Width dimension (bottom) */
   const botArrY = tBot + 22;
@@ -267,6 +285,15 @@ function drawTankDiagram() {
   const alturaTotal = parseFloat(document.getElementById('alturaTotal').value) || 0;
   const bafles      = document.querySelector('input[name="bafles"]:checked')?.value === 'SI';
 
+  /* Etiqueta del motorreductor: potencia del motor estándar más cercano
+     (`motorCercano`, calculado en calculator.js) y velocidad de salida
+     (= rpm del agitador, ya que el motorreductor reduce hasta esa rpm). */
+  const motorPower = document.getElementById('motorCercano')?.value;
+  const motorRpmVal = parseFloat(document.getElementById('rpm')?.value);
+  const motorLabel = (motorPower && motorPower !== '–' && motorRpmVal > 0)
+    ? `${motorPower} kW · ${motorRpmVal.toFixed(0)} rpm`
+    : null;
+
   /* Propeller data [0]=P1 (bottom) … [3]=P4 (top) */
   const props = [1, 2, 3, 4].map(n => {
     const tipo = document.getElementById('tipo'  + n)?.value || 'N.A.';
@@ -309,7 +336,7 @@ function drawTankDiagram() {
     _drawCircularDiagram(svg, {
       alturaUtil, alturaTotal, bafles, props, clearance, propH,
       activePropNames, profile, tankDiam, diamBottom: shape.diamBottom, bodyConico: shape.bodyConico,
-      shapeKind, shapeHeight: shape.shapeHeight, shapeBottomDiam: shape.shapeBottomDiam,
+      shapeKind, shapeHeight: shape.shapeHeight, shapeBottomDiam: shape.shapeBottomDiam, motorLabel,
     });
     return;
   }
@@ -323,7 +350,7 @@ function drawTankDiagram() {
   }
   _drawRectangularDiagram(svg, {
     alturaUtil, alturaTotal, bafles, props, clearance, propH,
-    activePropNames, ancho, longitud,
+    activePropNames, ancho, longitud, motorLabel,
   });
 }
 
@@ -340,7 +367,7 @@ function _drawCircularDiagram(svg, p) {
   const {
     alturaUtil, alturaTotal, bafles, props, clearance, propH,
     activePropNames, profile, tankDiam, diamBottom = tankDiam, bodyConico = false,
-    shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0,
+    shapeKind = null, shapeHeight = 0, shapeBottomDiam = 0, motorLabel = null,
   } = p;
 
   const W = 580, H = 440;
@@ -369,7 +396,7 @@ function _drawCircularDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: tankDiam,
     props, propH, clearance,
-    mTop, mH, mW,
+    mTop, mH, mW, motorLabel,
     widthLabel,
     showPositions: true, showTitle: null,
     profile, panelId: 'c',
@@ -399,7 +426,7 @@ function _drawCircularDiagram(svg, p) {
 }
 
 function _drawSquareDiagram(svg, p) {
-  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho } = p;
+  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, motorLabel = null } = p;
 
   const W = 580, H = 440;
   const ML = 90, MR = 150, MT = 55, MB = 62;
@@ -423,7 +450,7 @@ function _drawSquareDiagram(svg, p) {
     tX, tW, tY, tBot, sc, cx, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    mTop, mH, mW,
+    mTop, mH, mW, motorLabel,
     widthLabel: `Ancho = Longitud = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: null,
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'sq',
@@ -448,7 +475,7 @@ function _drawSquareDiagram(svg, p) {
 }
 
 function _drawRectangularDiagram(svg, p) {
-  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, longitud } = p;
+  const { alturaUtil, alturaTotal, bafles, props, clearance, propH, activePropNames, ancho, longitud, motorLabel = null } = p;
 
   /* Square tank (ancho === longitud): a single view is enough */
   if (Math.abs(ancho - longitud) < 0.005) {
@@ -493,7 +520,7 @@ function _drawRectangularDiagram(svg, p) {
     tX: t1X, tW: t1W, tY, tBot, sc, cx: cx1, Y,
     alturaUtil, liquidY, bafles, bafRefDim: ancho,
     props, propH, clearance,
-    mTop, mH, mW: mW1,
+    mTop, mH, mW: mW1, motorLabel,
     widthLabel: `Ancho = ${ancho.toFixed(2)} m`,
     showPositions: true, showTitle: 'VISTA FRONTAL (ANCHO)',
     profile: [{ h: 0, d: ancho }, { h: alturaTotal, d: ancho }], panelId: 'r1',
