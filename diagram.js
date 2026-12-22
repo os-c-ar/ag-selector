@@ -192,38 +192,55 @@ function _diagRenderPanel(E, ctx) {
   /* Motorreductor: representación variable según `motorType` (coaxial,
      ejes paralelos o engranajes cónicos), manteniendo el eje de salida
      centrado en `cx` y el borde inferior en `mTop + mH` para no alterar
-     el acople con el eje del agitador. */
+     el acople con el eje del agitador. Todas las variantes incluyen,
+     justo sobre el tanque, la "linterna de rodamientos" (bearing
+     pedestal): un cuerpo cilíndrico con bridas arriba y abajo que aloja
+     los rodamientos del eje antes de entrar al tanque. */
   const gbX = cx - mW / 2;
   let labelX = cx + mW / 2 + 9;
+  const pedH = mH * 0.3;
+  const pedW = mW * 0.4;
+  const pedX = cx - pedW / 2;
+  const pedY = mTop + mH - pedH;      // bottom-anchored: shaft still starts at mTop + mH
+  const topH = mH - pedH;             // vertical budget left for motor + reductor
+  const _PED_FILL = '#5b7a99';
 
   if (motorType === 'CONICO') {
-    /* Engranajes cónicos: ejes de entrada/salida a 90°. El motor se ve
-       "de frente" (vista de cabeza del cilindro) montado al costado de
-       la caja reductora, sugiriendo que su eje es perpendicular al
-       eje de salida vertical. */
-    const gbW = mW * 0.62;
-    E.push(`<rect x="${gbX}" y="${mTop}" width="${gbW}" height="${mH}"
-      fill="${_DIAG_NAVY}" rx="3.5"/>`);
-    E.push(`<line x1="${gbX + 3}" y1="${mTop + 3}" x2="${gbX + gbW - 3}" y2="${mTop + mH - 3}"
-      stroke="rgba(255,255,255,0.45)" stroke-width="1"/>`);
-    E.push(`<line x1="${gbX + gbW - 3}" y1="${mTop + 3}" x2="${gbX + 3}" y2="${mTop + mH - 3}"
-      stroke="rgba(255,255,255,0.45)" stroke-width="1"/>`);
-    const r = mH * 0.42;
-    const moCx = gbX + gbW + r + 2;
-    const moCy = mTop + mH / 2;
-    E.push(`<circle cx="${moCx}" cy="${moCy}" r="${r}" fill="${_DIAG_NAVY}"/>`);
-    E.push(`<circle cx="${moCx}" cy="${moCy}" r="${r * 0.45}" fill="rgba(255,255,255,0.5)"/>`);
-    labelX = moCx + r + 9;
+    /* Engranajes cónicos (right-angle): el motor es un cilindro horizontal
+       con aletas de refrigeración, acoplado a una caja reductora en
+       ángulo recto (helicoidal-cónica) que gira la transmisión 90° hacia
+       el eje de salida vertical, sobre la linterna de rodamientos. */
+    const capsuleH = topH * 0.6;
+    const capsuleW = mW * 0.56;
+    const capX = gbX;
+    const capY = mTop + topH * 0.04;
+
+    E.push(`<rect x="${capX}" y="${capY}" width="${capsuleW}" height="${capsuleH}"
+      fill="${_DIAG_NAVY}" rx="${capsuleH / 2}"/>`);
+    const finCount = 3;
+    for (let i = 1; i <= finCount; i++) {
+      const fx = capX + (capsuleW * i) / (finCount + 1);
+      E.push(`<line x1="${fx}" y1="${capY + 2}" x2="${fx}" y2="${capY + capsuleH - 2}"
+        stroke="rgba(255,255,255,0.55)" stroke-width="1.1"/>`);
+    }
+    const boxLeftX = capX + capsuleW - 4;
+    const boxRightX = gbX + mW;
+    E.push(`<path d="M ${boxLeftX} ${capY}
+      L ${boxRightX} ${capY + capsuleH * 0.22}
+      L ${cx + mW * 0.1} ${pedY}
+      L ${boxLeftX - 2} ${pedY} Z"
+      fill="${_DIAG_NAVY}" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>`);
+    labelX = boxRightX + 9;
   } else if (motorType === 'EJES_PARALELOS') {
     /* Ejes paralelos: motor montado al costado de la reductora, a la
        misma altura, con su eje paralelo (pero desplazado) al de salida. */
     const gbW = mW * 0.6;
     const moW = mW - gbW - mW * 0.06;
     const moX = gbX + gbW + mW * 0.06;
-    const moH = mH * 0.72;
-    const moY = mTop + (mH - moH) / 2;
+    const moH = topH * 0.72;
+    const moY = mTop + (topH - moH) / 2;
 
-    E.push(`<rect x="${gbX}" y="${mTop}" width="${gbW}" height="${mH}"
+    E.push(`<rect x="${gbX}" y="${mTop}" width="${gbW}" height="${topH}"
       fill="${_DIAG_NAVY}" rx="3.5"/>`);
     E.push(`<rect x="${moX}" y="${moY}" width="${moW}" height="${moH}"
       fill="${_DIAG_NAVY}" rx="${moH / 2}"/>`);
@@ -236,8 +253,8 @@ function _diagRenderPanel(E, ctx) {
   } else {
     /* Coaxial (por defecto): motor apilado en línea sobre la reductora,
        compartiendo el mismo eje vertical de salida. */
-    const moH = mH * 0.46;
-    const gbH = mH - moH;
+    const moH = topH * 0.46;
+    const gbH = topH - moH;
     const moW = mW * 0.46;
     const moX = cx - moW / 2;
 
@@ -253,8 +270,16 @@ function _diagRenderPanel(E, ctx) {
       fill="${_DIAG_NAVY}" rx="3.5"/>`);
   }
 
+  /* Linterna de rodamientos (bearing pedestal), común a las 3 variantes */
+  E.push(`<rect x="${pedX}" y="${pedY}" width="${pedW}" height="${pedH}"
+    fill="${_PED_FILL}" rx="1.5"/>`);
+  E.push(`<rect x="${pedX - 2.5}" y="${pedY - 1.5}" width="${pedW + 5}" height="3"
+    fill="${_DIAG_NAVY}"/>`);
+  E.push(`<rect x="${pedX - 2.5}" y="${pedY + pedH - 1.5}" width="${pedW + 5}" height="3"
+    fill="${_DIAG_NAVY}"/>`);
+
   if (motorLabel) {
-    E.push(`<text x="${labelX}" y="${mTop + mH / 2 + 4}"
+    E.push(`<text x="${labelX}" y="${mTop + topH / 2 + 4}"
       font-size="12" fill="${_DIAG_NAVY}" font-weight="600"
       font-family="Segoe UI,sans-serif">${motorLabel}</text>`);
   }
@@ -429,7 +454,7 @@ function _drawCircularDiagram(svg, p) {
   const cx   = tX + tW / 2;
   const Y    = h => tBot - h * sc;
   const liquidY = Y(alturaUtil);
-  const mH = 20, mW = Math.min(Math.max(tW * 0.3, 32), 52);
+  const mH = 30, mW = Math.min(Math.max(tW * 0.3, 32), 52);
   const mTop = tY - mH - 4;
 
   const E = [_diagDefs()];
@@ -487,7 +512,7 @@ function _drawSquareDiagram(svg, p) {
   const cx   = tX + tW / 2;
   const Y    = h => tBot - h * sc;
   const liquidY = Y(alturaUtil);
-  const mH = 20, mW = Math.min(Math.max(tW * 0.3, 32), 52);
+  const mH = 30, mW = Math.min(Math.max(tW * 0.3, 32), 52);
   const mTop = tY - mH - 4;
 
   const E = [_diagDefs()];
@@ -555,7 +580,7 @@ function _drawRectangularDiagram(svg, p) {
   const t2X = panel2SlotX + (panelMaxW - t2W) / 2;
   const cx2 = t2X + t2W / 2;
 
-  const mH = 20;
+  const mH = 30;
   const mW1 = Math.min(Math.max(t1W * 0.3, 32), 52);
   const mW2 = Math.min(Math.max(t2W * 0.3, 32), 52);
   const mTop = tY - mH - 4;

@@ -2161,6 +2161,39 @@ limitación de cobertura que el resto de `diagram.js`, código de renderizado SV
 verificación visual manual en navegador para las 3 variantes.
 
 ---
+
+## 2026-12-22 (continuación) — Linterna de rodamientos y mejora de fidelidad del motorreductor
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** el usuario compartió una imagen de referencia ("Forced Right-Angle": motor
+horizontal con aletas → caja reductora helicoidal-cónica a 90° → eje vertical hacia el impulsor) y
+pidió acercar el dibujo a esa apariencia, además de agregar un elemento adicional llamado
+"linterna de rodamientos" (bearing pedestal): el cuerpo cilíndrico con bridas que aloja los
+rodamientos del eje entre el motorreductor y el tanque.
+
+**Cambios realizados en `diagram.js`:**
+- Se aumentó el alto reservado para el conjunto motor-reductor (`mH`, de 20 a 30 px en las 3
+  funciones de dibujo) para dar espacio a los nuevos elementos sin tocar el resto del layout.
+- Se agregó la **linterna de rodamientos**: un cuerpo rectangular (cilíndrico en vista) de color
+  azul más claro que el resto del conjunto, con dos bridas finas (arriba y abajo), ubicado siempre
+  justo sobre el tanque, por debajo del motorreductor y por encima del eje. Es común a las 3
+  variantes de motorreductor.
+- Se rediseñó la variante **engranajes cónicos** siguiendo la imagen de referencia: el motor ahora
+  se dibuja como un cilindro horizontal completo (cápsula con extremos redondeados + aletas de
+  refrigeración), acoplado mediante una caja reductora trapezoidal que gira la transmisión en
+  ángulo recto hacia el eje vertical de salida (reemplaza el diseño anterior de "vista de frente"
+  con círculos concéntricos).
+- Las variantes coaxial y ejes paralelos se ajustaron para repartir el nuevo alto disponible entre
+  el conjunto motor-reductor y la linterna, manteniendo su lógica de diseño previa.
+
+**Implicaciones:** cambio puramente visual; no afecta cálculos, datos exportados ni el punto de
+acople del eje con el tanque (sigue siendo `mTop + mH`, ahora con mayor presupuesto vertical).
+
+**Validación:** `node --check diagram.js` sin errores; `npm test` 39/39 sin regresiones. Pendiente
+verificación visual manual en navegador comparando con la imagen de referencia.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
