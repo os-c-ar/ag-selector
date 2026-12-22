@@ -2262,6 +2262,26 @@ No usar el dibujo para fabricar.
 ausencia de datos y encuadre; revisión visual de un mismo motor con tanques pequeño y grande.
 
 ---
+## 2026-12-22 — Conservación local de planos de referencia
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** conservar los planos compartidos y las observaciones obtenidas para futuras sesiones.
+
+**Documentación:** se guardaron nueve planos y un índice técnico en la carpeta local
+`FILES/PLANOS_REFERENCIA/`. El índice `LEEME.md` relaciona cada archivo con las configuraciones y
+detalles observados. La carpeta está excluida de Git por el contenido de proyectos y posibles datos
+de clientes: ni los planos ni el índice se sincronizan con GitHub y deben respaldarse por separado.
+Para consultarlos en otra sesión se necesita acceso a esta carpeta o a una copia autorizada.
+
+**Criterios generales:** distinguir motorreductor, linterna opcional, pletina y acople; no confundir
+la torreta de un motor directo con una linterna de rodamientos. Los ejemplos no proporcionan
+dimensiones universales: el diagrama sigue siendo orientativo y no sirve como plano de fabricación.
+
+**Validación:** las nueve copias se verificaron contra sus originales mediante sumas SHA-256 y se
+comprobó la exclusión de la carpeta de Git.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

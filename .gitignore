@@ -14,6 +14,9 @@ package-lock.json
 # Still present on disk for the app to link to; just excluded from git history.
 FILES/DATABASE/
 
+# Drawing references can contain confidential customer and project information.
+FILES/PLANOS_REFERENCIA/
+
 # Stray duplicate of the live records database that ended up versioned at
 # FILES/ root by mistake; the official copy lives in FILES/DATABASE/ above.
 FILES/registros.json
