@@ -1959,6 +1959,55 @@ el flujo normal de cálculo (pestaña "① Selección de Agitador" → "② Eje 
 igual que antes.
 
 ---
+
+### 2026-12-22 — R-FUN-01: unificación del formato de los campos porcentuales de Costeo
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Problema encontrado:** en el módulo de Costeo (`costeo.js`), los campos de margen
+(`cst_margen_materiales_pct`, `cst_margen_ingenieria_pct`) ya usaban formato "humano" (se escribe
+`30` para 30%, y el cálculo divide entre 100), pero los otros cinco campos porcentuales
+(`cst_imprevistos_pct`, `cst_financiero_pct`, `cst_administrativos_pct`, `cst_comision_pct`,
+`cst_polizas_pct`) exigían escribir directamente la fracción (`0.05` para 5%, `0.011` para 1.1%),
+sin dividir entre 100 en el cálculo. Esto era inconsistente para quien diligencia el formulario y
+confirmado en el HTML: esos 5 inputs tenían `step="0.001" max="0.99"` y sin sufijo "%", a diferencia
+de los márgenes (`step="0.1" max="99.9"` con `<span>%</span>`).
+
+**Cambios realizados:**
+- `index.html`: los 5 inputs ahora usan `step="0.1" max="99.9"` y muestran `<span>%</span>`, igual
+  que los márgenes. Se simplificó la etiqueta quitando el "(%)" redundante del texto.
+- `costeo.js` → `setCosteoDefaults()`: los valores por defecto pasan de fracción a formato humano
+  (`0.05`→`5`, `0.011`→`1.1`, `0.02`→`2`, `0.02`→`2`; `cst_polizas_pct` sigue en `0`).
+- `costeo.js` → `calculateCosteo()`: los 5 campos ahora se dividen entre 100 antes de multiplicar
+  contra `subtotalMatIng`, igual que los márgenes.
+- `costeo.js` → exportación a Excel (sección "Imprevistos"/"Gastos Financieros"/etc.): también se
+  divide entre 100 antes de escribir el valor en la celda con formato de porcentaje, para que Excel
+  siga mostrando el mismo porcentaje que antes.
+- `costeo.js` → `restoreCosteoFromRecord()`: se añadió una migración automática para registros
+  antiguos. Como muchos registros ya tenían `cst_margenes_formato = 'porcentaje'` (de la migración
+  previa de los márgenes) pero con estos 5 campos aún en fracción, se usa un **marcador
+  independiente** `cst_pct_otros_formato`: si un registro no lo trae en `'porcentaje'`, se
+  multiplican por 100 los 5 campos al cargarlo, y luego se marca el registro como ya migrado. Esto
+  cubre tanto los registros muy antiguos (sin ningún marcador) como los intermedios (con
+  `cst_margenes_formato` ya migrado pero estos 5 campos todavía en fracción).
+- `index.html`: se agregó el campo oculto `cst_pct_otros_formato` (junto a `cst_margenes_formato`),
+  recolectado automáticamente por `collectByPrefix('cst_')` en `records.js` al guardar.
+
+**Implicaciones:** los registros guardados antes de este cambio se migran automáticamente y de
+forma transparente al abrirlos (una sola vez); no requieren edición manual. El cálculo final
+(valores en pesos) no cambia para ningún registro existente, solo cambia la forma en que se
+despliega/edita el número en el campo porcentual.
+
+**Validación:** `node --check` sobre `costeo.js` (sin errores). Se agregaron 2 pruebas nuevas en
+`test/costeo.test.js`: una que confirma la conversión humano→fracción usada en el cálculo (5% de
+1.000.000 = 50.000, etc.) y otra que confirma la migración automática de `restoreCosteoFromRecord`
+(registro con marcador `cst_margenes_formato` ya migrado pero los 5 campos en fracción → se
+migran una sola vez, y una segunda carga con `cst_pct_otros_formato` ya en `'porcentaje'` no vuelve
+a dividir). `npm test`: 33/33 pruebas pasan. Pendiente verificación manual en navegador: abrir un
+registro guardado antes de este cambio y confirmar que los 5 campos se muestran ya en formato
+humano y que el total en pesos no cambió.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

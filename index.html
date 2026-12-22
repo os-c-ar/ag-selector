@@ -1556,16 +1556,16 @@
         <div class="subsection-title cst-section-totales" style="margin-top:16px">Resultados y totales</div>
         <div class="form-grid">
           <div class="form-row"><label class="field-label">Subtotal materiales + ingeniería:</label><input type="text" id="cst_subtotal_mat_ing" class="input-calc" readonly /></div>
-          <div class="form-row"><label class="field-label">Imprevistos (%):</label><input type="number" id="cst_imprevistos_pct" class="input-value" step="0.001" min="0" max="0.99" /></div>
+          <div class="form-row"><label class="field-label">Imprevistos:</label><input type="number" id="cst_imprevistos_pct" class="input-value" step="0.1" min="0" max="99.9" /><span>%</span></div>
           <div class="form-row"><label class="field-label">Valor imprevistos:</label><input type="text" id="cst_imprevistos_val" class="input-calc" readonly /></div>
           <div class="form-row"><label class="field-label">Gastos financieros – N° cuotas:</label><input type="number" id="cst_financiero_cuotas" class="input-value" step="1" min="0" /></div>
-          <div class="form-row"><label class="field-label">Gastos financieros – tasa (%):</label><input type="number" id="cst_financiero_pct" class="input-value" step="0.001" min="0" max="0.99" /></div>
+          <div class="form-row"><label class="field-label">Gastos financieros – tasa:</label><input type="number" id="cst_financiero_pct" class="input-value" step="0.1" min="0" max="99.9" /><span>%</span></div>
           <div class="form-row"><label class="field-label">Valor gastos financieros:</label><input type="text" id="cst_financiero_val" class="input-calc" readonly /></div>
-          <div class="form-row"><label class="field-label">Gastos administrativos (%):</label><input type="number" id="cst_administrativos_pct" class="input-value" step="0.001" min="0" max="0.99" /></div>
+          <div class="form-row"><label class="field-label">Gastos administrativos:</label><input type="number" id="cst_administrativos_pct" class="input-value" step="0.1" min="0" max="99.9" /><span>%</span></div>
           <div class="form-row"><label class="field-label">Valor gastos administrativos:</label><input type="text" id="cst_administrativos_val" class="input-calc" readonly /></div>
-          <div class="form-row"><label class="field-label">Comisión grupo (%):</label><input type="number" id="cst_comision_pct" class="input-value" step="0.001" min="0" max="0.99" /></div>
+          <div class="form-row"><label class="field-label">Comisión grupo:</label><input type="number" id="cst_comision_pct" class="input-value" step="0.1" min="0" max="99.9" /><span>%</span></div>
           <div class="form-row"><label class="field-label">Valor comisión grupo:</label><input type="text" id="cst_comision_val" class="input-calc" readonly /></div>
-          <div class="form-row"><label class="field-label">Pólizas (%):</label><input type="number" id="cst_polizas_pct" class="input-value" step="0.001" min="0" max="0.99" /></div>
+          <div class="form-row"><label class="field-label">Pólizas:</label><input type="number" id="cst_polizas_pct" class="input-value" step="0.1" min="0" max="99.9" /><span>%</span></div>
           <div class="form-row"><label class="field-label">Valor pólizas:</label><input type="text" id="cst_polizas_val" class="input-calc" readonly /></div>
           <div class="form-row"><label class="field-label">Empaque de madera (valor):</label><input type="number" id="cst_empaque_val" class="input-value" step="1" min="0" /></div>
           <div class="form-row"><label class="field-label">Transporte (valor):</label><input type="number" id="cst_transporte_val" class="input-value" step="1" min="0" /></div>
@@ -1606,6 +1606,7 @@
         </section>
         <input type="hidden" id="cst_moneda_oferta" value="COP" />
         <input type="hidden" id="cst_margenes_formato" value="porcentaje" />
+        <input type="hidden" id="cst_pct_otros_formato" value="porcentaje" />
         <input type="hidden" id="cst_precio_oferta_manual" value="false" />
 
         <div class="form-row full-width mt-20">

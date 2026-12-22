@@ -367,13 +367,13 @@ function setCosteoDefaults() {
 
   set('cst_dolar', 3196);
   set('cst_cantidad', 1);
-  set('cst_imprevistos_pct', 0.05);
+  set('cst_imprevistos_pct', 5);
   set('cst_margen_materiales_pct', 30);
   set('cst_margen_ingenieria_pct', 30);
   set('cst_financiero_cuotas', 2);
-  set('cst_financiero_pct', 0.011);
-  set('cst_administrativos_pct', 0.02);
-  set('cst_comision_pct', 0.02);
+  set('cst_financiero_pct', 1.1);
+  set('cst_administrativos_pct', 2);
+  set('cst_comision_pct', 2);
   set('cst_polizas_pct', 0);
   set('cst_empaque_val', 500000);
   set('cst_transporte_val', 500000);
@@ -506,20 +506,21 @@ function calculateCosteo() {
 
   const subtotalMatIng = subtotalMatMargen + subtotalIngMargen;
 
-  const imprevPct = _num('cst_imprevistos_pct');
+  // Igual que los márgenes, estos campos se ingresan en formato humano (5 = 5%).
+  const imprevPct = _num('cst_imprevistos_pct') / 100;
   const imprevVal = subtotalMatIng * imprevPct;
 
   const finCuotas = _num('cst_financiero_cuotas');
-  const finPct = _num('cst_financiero_pct');
+  const finPct = _num('cst_financiero_pct') / 100;
   const finVal = subtotalMatIng * finPct * finCuotas;
 
-  const admPct = _num('cst_administrativos_pct');
+  const admPct = _num('cst_administrativos_pct') / 100;
   const admVal = subtotalMatIng * admPct;
 
-  const comPct = _num('cst_comision_pct');
+  const comPct = _num('cst_comision_pct') / 100;
   const comVal = subtotalMatIng * comPct;
 
-  const polPct = _num('cst_polizas_pct');
+  const polPct = _num('cst_polizas_pct') / 100;
   const polVal = subtotalMatIng * polPct;
 
   const empaqueVal = _num('cst_empaque_val');
@@ -592,6 +593,17 @@ function restoreCosteoFromRecord(fields) {
     }
   }
   setVal('cst_margenes_formato', 'porcentaje');
+  // R-FUN-01: imprevistos/financiero/administrativos/comisión/pólizas también
+  // migran de fracción (0.05 = 5%) a formato humano (5 = 5%), igual que los
+  // márgenes. Usa un marcador propio porque muchos registros ya quedaron con
+  // cst_margenes_formato = 'porcentaje' (por la migración de márgenes) sin
+  // que estos otros campos estuvieran migrados todavía.
+  if (fields.cst_pct_otros_formato !== 'porcentaje') {
+    for (const id of ['cst_imprevistos_pct', 'cst_financiero_pct', 'cst_administrativos_pct', 'cst_comision_pct', 'cst_polizas_pct']) {
+      if (fields[id] !== undefined) setVal(id, _num(id) * 100);
+    }
+  }
+  setVal('cst_pct_otros_formato', 'porcentaje');
   setVal('cst_moneda_oferta', fields.cst_moneda_oferta || 'COP');
   setVal('cst_precio_oferta_manual', fields.cst_precio_oferta_manual === 'true' ? 'true' : 'false');
   setVal('cst_precio_unitario_oferta', fields.cst_precio_unitario_oferta || '');
@@ -832,19 +844,19 @@ async function exportCosteoToExcel() {
       r++;
     };
 
-    addPctLine('Imprevistos', _num('cst_imprevistos_pct'), _cstComputed.imprevVal);
+    addPctLine('Imprevistos', _num('cst_imprevistos_pct') / 100, _cstComputed.imprevVal);
 
     ws.getCell(`B${r}`).value = 'Gastos Financieros';
     ws.getCell(`C${r}`).value = _num('cst_financiero_cuotas');
-    ws.getCell(`D${r}`).value = _num('cst_financiero_pct');
+    ws.getCell(`D${r}`).value = _num('cst_financiero_pct') / 100;
     ws.getCell(`D${r}`).numFmt = CST_FMT_PCT;
     ws.getCell(`E${r}`).value = { formula: `E${baseRow}*D${r}*C${r}`, result: _cstComputed.finVal };
     ws.getCell(`E${r}`).numFmt = CST_FMT_COP;
     r++;
 
-    addPctLine('Gastos administrativos', _num('cst_administrativos_pct'), _cstComputed.admVal);
-    addPctLine('Comisión grupo', _num('cst_comision_pct'), _cstComputed.comVal);
-    addPctLine('Polizas', _num('cst_polizas_pct'), _cstComputed.polVal);
+    addPctLine('Gastos administrativos', _num('cst_administrativos_pct') / 100, _cstComputed.admVal);
+    addPctLine('Comisión grupo', _num('cst_comision_pct') / 100, _cstComputed.comVal);
+    addPctLine('Polizas', _num('cst_polizas_pct') / 100, _cstComputed.polVal);
 
     ws.getCell(`B${r}`).value = 'Empaque de madera';
     ws.getCell(`E${r}`).value = _cstComputed.empaqueVal;
