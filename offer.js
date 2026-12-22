@@ -690,6 +690,19 @@ async function generateOfferDraft() {
       : _appendOfferBlock(originalXml, data);
 
     zip.file(docPath, finalXml);
+
+    // R-FUN-03: las plantillas con encabezado/pie corporativo pueden tener
+    // variables ({{cliente}}, {{cotizacion}}, etc.) también en esos XML, que
+    // antes nunca se reemplazaban porque solo se procesaba document.xml. Se
+    // aplica el mismo normalizado+reemplazo (sin inserción de diagrama ni
+    // bloque de respaldo, exclusivos del cuerpo del documento).
+    const headerFooterFiles = zip.file(/^word\/(header|footer)\d*\.xml$/);
+    headerFooterFiles.forEach(entry => {
+      const hfNormalized = _normalizePlaceholderRuns(entry.asText());
+      const hfReplaced = _replaceKnownPlaceholders(hfNormalized, data);
+      zip.file(entry.name, hfReplaced.xml);
+    });
+
     const outBlob = zip.generate({
       type: 'blob',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

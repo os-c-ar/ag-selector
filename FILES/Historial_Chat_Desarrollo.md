@@ -2052,6 +2052,43 @@ y confirmar que al exportar Oferta o Presupuesto aparece el diálogo de confirma
 correcto, y que cancelar no genera el archivo.
 
 ---
+
+### 2026-12-22 — R-FUN-03: reemplazo de variables también en encabezados/pies del `.docx`
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Alcance:** de los dos sub-puntos del backlog original, la documentación de variables de tanque
+cónico en `FILES/Variables_Plantilla_Cotizacion.md` (`fondo_tanque`, `altura_cono`,
+`diametro_fondo_cono`) ya se había completado en un punto anterior de Fase 0/1 (ver entrada previa
+sobre geometría de tanque cónico/toriesférico). Lo pendiente era únicamente el código.
+
+**Problema:** `generateOfferDraft()` solo leía/reemplazaba/reescribía `word/document.xml` dentro
+del `.docx`. Si la plantilla tenía variables (`{{cliente}}`, `{{cotizacion}}`, etc.) en el
+encabezado o pie de página (`word/header*.xml`, `word/footer*.xml` — habitual en plantillas
+corporativas con logo + "Cotización N° {{cotizacion}}" repetido en cada página), esas variables
+nunca se reemplazaban y quedaban visibles tal cual en el documento final.
+
+**Cambio realizado:** en `offer.js` → `generateOfferDraft()`, justo después de escribir el
+`document.xml` final, se agregó un bloque que:
+- Busca todos los archivos del zip que calcen con `word/(header|footer)N.xml` (vía
+  `zip.file(/regex/)`, soportado por PizZip igual que JSZip).
+- A cada uno le aplica el mismo `_normalizePlaceholderRuns()` + `_replaceKnownPlaceholders()` ya
+  usado para el cuerpo (sin inserción de diagrama ni bloque de respaldo `_appendOfferBlock`, que
+  son exclusivos del cuerpo del documento).
+- Reescribe cada archivo modificado de vuelta al zip antes de generar el `.docx` final.
+
+**Implicaciones:** si la plantilla no usa variables en encabezado/pie, el cambio es invisible (no
+hay archivos que calcen o no hay marcadores que reemplazar). Si las usa, ahora se reemplazan igual
+que en el cuerpo del documento.
+
+**Validación:** `node --check` sobre `offer.js` (sin errores) y `npm test` (39/39, sin regresiones;
+`offer.js` no tiene suite de pruebas automatizadas propia porque depende de `DOMParser`/PizZip/zip
+real, igual que se documentó en R-PRG-01 para las funciones fuertemente acopladas a la UI). Pendiente
+verificación manual en navegador: generar una oferta con una plantilla `.docx` que tenga una
+variable en el encabezado o pie de página, y confirmar que se reemplaza correctamente en el
+documento final.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
