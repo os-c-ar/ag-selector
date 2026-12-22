@@ -67,8 +67,9 @@ test('las vistas rectangulares mantienen la linterna sobre el tanque y los títu
   assert.equal((svg.innerHTML.match(/data-component="linterna"/g) || []).length, 2);
   assert.equal((svg.innerHTML.match(/15\.00 kW · 170 rpm/g) || []).length, 1);
   assert.match(svg.innerHTML, /y="15" text-anchor="middle"[\s\S]*?VISTA FRONTAL/);
-  assert.match(svg.innerHTML, /transform="translate\([^ ]+ 150\)"/);
-  assert.match(svg.attributes.viewBox, /^0 0 900 530$/);
+  assert.match(svg.innerHTML, /transform="translate\([^ ]+ 150\) scale\(/);
+  const [left, top, width, height] = svg.attributes.viewBox.split(' ').map(Number);
+  assert.ok(left <= 0 && top <= 0 && left + width >= 900 && top + height >= 530);
 });
 
 test('el tanque cuadrado usa una sola vista con el motor seleccionado', () => {
@@ -79,4 +80,61 @@ test('el tanque cuadrado usa una sola vista con el motor seleccionado', () => {
   assert.equal((svg.innerHTML.match(/data-component="accionamiento"/g) || []).length, 1);
   assert.match(svg.innerHTML, /x="5" y="-83"/);
   assert.match(svg.innerHTML, /Tanque rectangular \(planta cuadrada\)/);
+});
+
+test('el diámetro del motor sigue la escala del tanque y la potencia de referencia', () => {
+  const { app, document, svg } = diagramFixture('RECTANGULAR', 2, 2);
+  const scaleFor = (size, power, type) => {
+    document.getElementById('ancho').value = String(size);
+    document.getElementById('longitud').value = String(size);
+    document.getElementById('alturaTotal').value = String(size);
+    document.getElementById('motorCercano').value = String(power);
+    document.getElementById('tipoMotorreductor').value = type;
+    app.drawTankDiagram();
+    return Number(svg.innerHTML.match(/data-component="motorreductor" transform="translate\([^)]*\) scale\(([^)]+)\)"/)[1]);
+  };
+  const small = scaleFor(2, 15, 'COAXIAL');
+  const large = scaleFor(10, 15, 'COAXIAL');
+  assert.ok(Math.abs(small / large - 5) < 1e-10);
+  const tankScale = Math.min(323 / 2, 340 / (2 * 1.9));
+  assert.ok(Math.abs(small * 34 - tankScale * 0.314) < 1e-10);
+  const lowerPower = scaleFor(10, 0.75, 'COAXIAL');
+  assert.ok(Math.abs(large / lowerPower - 0.314 / 0.167) < 1e-10);
+  const conical = scaleFor(10, 15, 'CONICO');
+  assert.ok(Math.abs(conical * 36 - large * 34) < 1e-10);
+});
+
+test('potencia ausente o fuera del rango no inventa un tamaño de motor', () => {
+  const { app, document, svg } = diagramFixture();
+  for (const value of ['–', '', '161']) {
+    document.getElementById('motorCercano').value = value;
+    app.drawTankDiagram();
+    assert.doesNotMatch(svg.innerHTML, /data-component="motorreductor"/);
+    assert.match(svg.innerHTML, /Motor: tamaño no disponible/);
+  }
+  document.getElementById('cod_linterna').value = 'Con linterna';
+  app.drawTankDiagram();
+  assert.match(svg.innerHTML, /Motor con linterna: tamaño no disponible/);
+});
+
+test('ambas vistas rectangulares emplean exactamente la misma escala de motor', () => {
+  const { app, svg } = diagramFixture('RECTANGULAR');
+  app.drawTankDiagram();
+  const scales = [...svg.innerHTML.matchAll(/data-component="motorreductor" transform="translate\([^)]*\) scale\(([^)]+)\)"/g)];
+  assert.equal(scales.length, 2);
+  assert.equal(scales[0][1], scales[1][1]);
+});
+
+test('el viewBox amplía el espacio cuando el motor supera la zona superior', () => {
+  const { app, document, svg } = diagramFixture('RECTANGULAR', 0.3, 0.4);
+  document.getElementById('alturaTotal').value = '0.5';
+  document.getElementById('alturaUtil').value = '0.4';
+  document.getElementById('motorCercano').value = '160';
+  document.getElementById('cod_linterna').value = 'Con linterna';
+  app.drawTankDiagram();
+  const [x, y, width, height] = svg.attributes.viewBox.split(' ').map(Number);
+  assert.ok(y < 0);
+  assert.ok(x <= 0);
+  assert.ok(width >= 900);
+  assert.ok(height > 530);
 });

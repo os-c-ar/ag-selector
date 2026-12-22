@@ -2230,6 +2230,38 @@ compatibilidad de registros y estándares anteriores; revisión visual en navega
 de la imagen PNG usada en la oferta.
 
 ---
+## 2026-12-22 — Escala orientativa del accionamiento según potencia
+
+**Solicitud:** proporcionar al motorreductor una proporción más coherente con la potencia y el
+tamaño del tanque, en lugar de dibujarlo con un tamaño fijo en píxeles.
+
+**Referencias consultadas:** [dimensiones IEC de DRG Motor](https://drgmotor.com/en/iec-motor-dimensions-frame-finder)
+(diámetro exterior de carcasa AC), fichas de motores de cuatro polos de Techtop para
+[0,75 kW](https://techtop.com.au/products/TAI-80/),
+[3 kW](https://techtop.com.au/products/TAI-100/),
+[7,5 kW](https://techtop.com.au/products/TCI-132/) y
+[15 kW](https://techtop.com.au/products/tci-160/), y
+[CHT Motor de 0,09 kW](https://shop.chtmotor.com/en/product/motore-cht-a-56b-ie1-4-poli/).
+Por ejemplo, se toman como referencias aproximadas de carcasa 167 mm para 0,75 kW,
+205,4 mm para 3 kW y 314 mm para 15 kW.
+
+**Cambio:** se utiliza la potencia comercial seleccionada para elegir una referencia de motor
+de cuatro polos y se aplica la escala geométrica del tanque al conjunto. Para potencias
+intermedias se toma el siguiente tamaño de referencia. Los rótulos conservan su tamaño de
+lectura y el encuadre se amplía cuando es necesario. Sin potencia válida o por encima de
+160 kW se informa que el tamaño no está disponible, en vez de inventar una dimensión.
+
+**Limitaciones:** el diámetro de carcasa es orientativo, no equivale a la altura de eje IEC.
+El resto del conjunto se escala esquemáticamente; la carcasa reductora, la linterna y la pletina
+no se dimensionan con esta tabla. El tamaño real del reductor depende, entre otros factores,
+del torque, la relación, el factor de servicio y el fabricante, como muestra el
+[catálogo de motorreductores cónico-helicoidales Motovario](https://my.motovario.com/uploads/pdf_static/TECHNICAL%20CATALOGUE_B_IEC_STD_EN_rev0_2017.pdf).
+No usar el dibujo para fabricar.
+
+**Validación:** pruebas de proporción entre tanques y potencias, igualdad de escala entre vistas,
+ausencia de datos y encuadre; revisión visual de un mismo motor con tanques pequeño y grande.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
