@@ -2124,6 +2124,43 @@ limitación documentada para otros módulos de UI). Pendiente verificación visu
 navegador.
 
 ---
+
+## 2026-12-22 (continuación) — Selector de tipo de motorreductor (coaxial / ejes paralelos / engranajes cónicos)
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** el usuario pidió mejorar aún más el ícono del motorreductor y agregar una opción
+para elegir el tipo de motorreductor (coaxial, ejes paralelos o engranajes cónicos), reflejando la
+selección en el dibujo, indicando que debía proceder sin requerir más aprobaciones por una
+ausencia temporal.
+
+**Cambios realizados:**
+- `index.html`: nuevo campo `<select id="tipoMotorreductor">` (junto al resultado "Motor más
+  cercano"), con las 3 opciones y `onchange="calculate()"` para redibujar el diagrama al cambiar.
+- `diagram.js`: `drawTankDiagram()` lee `#tipoMotorreductor` (`motorType`, por defecto `COAXIAL`
+  si el campo no existe) y lo propaga igual que `motorLabel` a través de
+  `_drawCircularDiagram`/`_drawSquareDiagram`/`_drawRectangularDiagram` hasta `_diagRenderPanel`.
+- `_diagRenderPanel` ahora dibuja 3 variantes distintas del motorreductor, manteniendo siempre el
+  mismo punto de acople del eje (`cx`, borde inferior en `mTop + mH`):
+  - **Coaxial:** motor cilíndrico apilado directamente sobre la caja reductora, compartiendo el
+    mismo eje vertical de salida (aletas de refrigeración horizontales).
+  - **Ejes paralelos:** motor montado al costado de la reductora, a la misma altura, eje paralelo
+    pero desplazado del eje de salida (diseño previo, aletas verticales).
+  - **Engranajes cónicos:** caja reductora con marca diagonal (sugiriendo el juego de engranajes
+    cónicos internos) y el motor representado por su vista de frente (dos círculos concéntricos),
+    indicando que su eje es perpendicular al eje de salida vertical.
+  - La etiqueta de potencia/rpm se reposiciona según el ancho real de cada variante para no
+    superponerse con el ícono.
+
+**Implicaciones:** cambio visual + un nuevo campo de entrada opcional; no afecta cálculos,
+exportaciones ni otros módulos. Si el campo no existe en el DOM (por ejemplo, en una versión de
+`index.html` desactualizada), `diagram.js` usa `COAXIAL` como valor por defecto sin lanzar errores.
+
+**Validación:** `node --check diagram.js` sin errores; `npm test` 39/39 sin regresiones (misma
+limitación de cobertura que el resto de `diagram.js`, código de renderizado SVG puro). Pendiente
+verificación visual manual en navegador para las 3 variantes.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
