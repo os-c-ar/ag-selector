@@ -1438,7 +1438,7 @@ Se recomienda estructurar el Plan de Mejoras en **4 fases incrementales sobre la
 1. **Fase 0 — Saneamiento de repositorio y bugs inmediatos (rápida, bajo riesgo):** R-ARQ-01 (limpieza de Git y `.git/refs`), R-PRG-02 (`refreshCosteoCatalogSelectors`, nombre `partes_costeo.json`, validación JSON al vincular), R-PRG-03 (escape XSS en memoria de eje) y R-UX-01 (numeración de pestañas y `z-index` del botón flotante).
 2. **Fase 1 — Integridad de datos compartidos y red de seguridad de cálculos (bloqueante para beta):** R-ARQ-02 + R-ARQ-03 (reconexión real desde disco + adaptador único `createSyncedStore` con cola de escritura), R-PRG-01 (suite `node --test` contra casos patrón de los Excel originales) y, al cierre de la fase, **corroboración manual en navegador real de todos los cambios implementados en Fase 0 y Fase 1** (no validados funcionalmente durante su implementación por falta de Node.js/navegador en el entorno de la sesión).
 3. **Fase 2 — Coherencia funcional y compuertas de ingeniería (bloqueante para beta):** R-FUN-01 (porcentajes unificados en Costeo), R-FUN-02 (validaciones previas a exportar Word/Excel), R-FUN-03 (headers/footers en `.docx` + guía de variables), R-FUN-04 (definición `shaft.js` vs `og_shaft.js`) y R-UX-02 (impresión controlada).
-4. **Fase 3 — Desacoplamiento interno, ergonomía y trabajo offline (mejora continua):** R-ARQ-04 (estado numérico central), R-ARQ-05 (versionado uniforme de JSON), R-ARQ-06 (librerías locales offline), R-FUN-05/06 (buscadores en Historial/Partes, *dirty state*, botón "Nueva selección") y R-UX-03/04 (modales `<dialog>`, etiquetas `for`, diseño adaptable).
+4. **Fase 3 — Desacoplamiento interno, ergonomía y trabajo offline (mejora continua):** R-ARQ-04 (estado numérico central), R-ARQ-05 (versionado uniforme de JSON), R-ARQ-06 (librerías locales offline), R-FUN-05/06 (buscadores en Historial/Partes, *dirty state*, botón "Nueva selección"), R-FUN-07 (revisar si el modelo de cálculo de `shaft.js`, hoy desactivado por R-FUN-04, aporta algo que `og_shaft.js` no cubra antes de decidir si se elimina definitivamente o se fusiona) y R-UX-03/04 (modales `<dialog>`, etiquetas `for`, diseño adaptable).
 
 **Estado de código y validación:**
 - Cero líneas de código de la aplicación modificadas (`*.js`, `index.html`, `styles.css` intactos).
@@ -1917,6 +1917,46 @@ tocados en R-ARQ-02/R-ARQ-03 y sobre los nuevos archivos de prueba, todos sin er
 agregó `node_modules/` y `package-lock.json` a `.gitignore` (la librería `xlsx` usada únicamente para leer
 los valores de referencia del Excel durante el desarrollo de las pruebas se instaló de forma temporal con
 `--no-save` y no quedó como dependencia del proyecto).
+
+---
+### 2026-12-22 11:50 — R-FUN-04: desactivar el cálculo silencioso de `shaft.js` (código zombi)
+
+LLM: GitHub Copilot Chat (VS Code, Copilot SDK)
+
+**Hallazgo:** la pestaña "② Diseño del Eje" (`shaft.js`) está oculta en `index.html`
+(`id="tabBtn2" style="display:none"`) desde hace tiempo, reemplazada en la UI por "② Eje (OG)"
+(`og_shaft.js`), que es la que efectivamente ve el usuario y alimenta el botón "Memoria de
+cálculo (Eje)" (`generarMemoriaEje()`). Sin embargo, `calculateShaft()` seguía siendo invocada en
+cada recálculo desde `calculator.js` y `propellers.js`, escribiendo en campos `sh_*` de un panel
+que nadie ve y que ningún otro módulo lee (`records.js`, `offer.js`, `coding.js` no referencian
+ningún id `sh_*`). Además, `shaft.js` usa un modelo matemático distinto al de `og_shaft.js`
+(Newton-Raphson contra el límite de fluencia combinando flexión+peso+torsión, en vez del clásico
+shear/tensile stress que sí coincide con `Cálculo del eje agitador_.xlsx`, verificado en R-PRG-01).
+
+**Decisión (opción 2 de las 3 propuestas):** no se borra el archivo ni la pestaña oculta (se
+conserva por si se decide revisarlo/reutilizarlo más adelante), pero se eliminan las 3 llamadas que
+lo ejecutaban en segundo plano sin que nadie viera ni usara el resultado:
+- `calculator.js` (dentro de `calculate()`): se quitó `if (typeof calculateShaft === 'function')
+  calculateShaft();`, dejando un comentario explicando por qué.
+- `propellers.js`: se quitaron las 2 llamadas (una en el callback de recarga del catálogo, otra en
+  `start()`).
+- Se deja intacta la llamada dentro de `switchTab(n)` en `shaft.js` (sólo se dispararía si alguien
+  invocara `switchTab(2)` manualmente desde la consola, ya que el botón que la dispara está oculto
+  y ningún otro código llama `switchTab(2)`); no se tocó para no alterar el comportamiento interno
+  de ese módulo que queda fuera de alcance de este punto.
+
+**Implicaciones:** se elimina trabajo de cómputo redundante en cada interacción del usuario (cada
+cambio de dato ya no recalcula un panel invisible), sin ningún cambio de comportamiento visible ni
+de datos exportados (se confirmó que `sh_*` no alimenta ningún entregable).
+
+**Seguimiento añadido al plan:** se agregó **R-FUN-07** a la Fase 3, para revisar más adelante si
+el modelo de cálculo de `shaft.js` aporta algo que `og_shaft.js` no cubra, antes de decidir si se
+elimina definitivamente el archivo/pestaña o se fusiona alguna parte útil.
+
+**Validación:** `node --check` sobre `calculator.js` y `propellers.js` (sin errores), y `npm test`
+(31/31 pruebas siguen pasando, sin regresiones). Recomendado verificar manualmente en navegador que
+el flujo normal de cálculo (pestaña "① Selección de Agitador" → "② Eje (OG)") sigue funcionando
+igual que antes.
 
 ---
 ## Cómo se mantiene actualizado

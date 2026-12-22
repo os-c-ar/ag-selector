@@ -487,7 +487,10 @@ function calculate() {
   if (typeof updateCodingFromCalc === 'function') updateCodingFromCalc();
   if (typeof updateCostingFromSelection === 'function') updateCostingFromSelection();
   if (typeof refreshStandardApplication === 'function') refreshStandardApplication(potenciaRequerida);
-  if (typeof calculateShaft === 'function') calculateShaft();
+  /* calculateShaft() (shaft.js) no se invoca: su pestaña está oculta y sus
+     resultados no alimentan ninguna exportación/memoria de cálculo vigente
+     (ver R-FUN-04 en el historial). og_shaft.js (calculateOG) es el cálculo
+     de eje activo. */
   if (typeof calculateOG === 'function') calculateOG();
 }
 

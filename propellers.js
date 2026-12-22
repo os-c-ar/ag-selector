@@ -71,7 +71,7 @@ const NFS_PROPELLERS = (() => {
     refreshPropellerCatalogSelectors();
     if (initialized) {
       calculate();
-      if (typeof calculateShaft === 'function') calculateShaft();
+      /* calculateShaft() (shaft.js) ya no se invoca: ver R-FUN-04. */
       renderPropellersTable();
     }
   }
@@ -131,7 +131,7 @@ const NFS_PROPELLERS = (() => {
       initialized = true;
       refreshPropellerCatalogSelectors();
       calculate();
-      calculateShaft();
+      /* calculateShaft() (shaft.js) ya no se invoca: ver R-FUN-04. */
     },
     save(row, originalModel = null) {
       return enqueue(async () => {
