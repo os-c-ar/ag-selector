@@ -119,6 +119,7 @@ function _setActiveRecord(idOrNull) {
 // GATHER  – read every editable field + computed results
 // =====================================================
 function gatherSelectionData() {
+  const calc = getCalculationState();
   const v  = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const rb = name => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : ''; };
   const tx = id => { const el = document.getElementById(id); return el ? el.textContent.trim() : ''; };
@@ -182,7 +183,7 @@ function gatherSelectionData() {
     propelas: [1, 2, 3, 4].map(n => ({
       tipo:     v('tipo' + n),
       modelo:   v('modelo' + n),
-      diametro: v('diam' + n),
+      diametro: calc.diametros[n - 1] > 0 ? String(calc.diametros[n - 1]) : '–',
     })),
 
     // 4. Final fields
@@ -209,31 +210,7 @@ function gatherSelectionData() {
     costeoFields: collectByPrefix('cst_'),
 
     // Computed results (display-only in records; not re-applied on restore)
-    resultados: {
-      areaSuperficial:       v('areaSuperficial'),
-      volumenUtil:           v('volumenUtil'),
-      diametroEquiv:         v('diametroEquiv'),
-      factorViscosidad:      v('factorViscosidad'),
-      intensidadRecomendada: v('intensidadRecomendada'),
-      numPropelas:           v('numPropelas'),
-      rpmRef:                v('rpmRef'),
-      rpmMax:                v('rpmMax'),
-      caudal1:               v('caudal1'),
-      caudal2:               v('caudal2'),
-      caudal3:               v('caudal3'),
-      caudal4:               v('caudal4'),
-      vueltas:               v('vueltas'),
-      potAgua1:              v('potAgua1'),
-      potAgua2:              v('potAgua2'),
-      potAgua3:              v('potAgua3'),
-      potAgua4:              v('potAgua4'),
-      potAguaTotal:          v('potAguaTotal'),
-      longitudEje:           v('longitudEje'),
-      nivelAgitacion:        v('nivelAgitacion'),
-      estadoAgitacion:       v('estadoAgitacion'),
-      potenciaRequerida:     v('potenciaRequerida'),
-      motorCercano:          v('motorCercano'),
-    },
+    resultados: getCalculationDisplayResults(),
   };
 }
 

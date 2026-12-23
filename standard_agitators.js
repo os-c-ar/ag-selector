@@ -293,7 +293,7 @@ function refreshStandardApplication(requiredPower) {
     ? 'Potencia instalada del estándar:' : 'Motor más cercano (tamaño comercial):';
   note.classList.toggle('hidden', !appliedStandard);
   if (!appliedStandard) { note.textContent = ''; return; }
-  const length = getAgitatorGeometry().length;
+  const length = getCalculationState().longitudEje;
   const warnings = standardCatalogWarnings(appliedStandard);
   if (!Number.isFinite(length) || length < appliedStandard.minLength || length > appliedStandard.maxLength) {
     warnings.push('Longitud fuera del rango recomendado: revisar diseño y precio');
@@ -345,7 +345,7 @@ function captureStandardConfiguration() {
       models, percentages, fields,
       mount: 'VERTICAL',
       rpm: Number(standardValue('rpm')),
-      power: ogReadNum('motorCercano'),
+      power: getCalculationState().motorCercano || 0,
       construction: appliedStandard?.product.construction || 'TUBULAR',
       propellerData: Object.fromEntries(models.filter(model => model !== 'N.A.')
         .map(model => [model, cloneStandardData(PROPELLERS[model])])),

@@ -78,6 +78,7 @@ function ogReadNum(id) {
 }
 
 let OG_LAST_SIZES = [];
+let OG_LAST_RESULT = null;
 
 /** Build the hollow-shaft validation blocks (1" to 8") for the selected schedule */
 function ogBuildHollowBlocks(schedule) {
@@ -128,12 +129,14 @@ function ogBuildHollowBlocks(schedule) {
  * Main calculation – replicates sheet "Eje" of the original workbook.
  */
 function calculateOG() {
+  OG_LAST_RESULT = null;
   const schedule = (document.getElementById('og_schedule') || {}).value || 'SCH40';
   ogBuildHollowBlocks(schedule);
 
   // ── Datos base desde página 1 (Selección de Agitador) ──
-  const P_kW = ogReadNum('motorCercano') || ogReadNum('potAguaTotal') || 0;
-  const N_rpm = ogReadNum('rpm') || 0;
+  const calc = getCalculationState();
+  const P_kW = calc.motorCercano || calc.potAguaTotal || 0;
+  const N_rpm = calc.rpm || 0;
 
   document.getElementById('og_P').value = fmt(P_kW, 2);
   document.getElementById('og_N').value = fmt(N_rpm, 0);
@@ -150,11 +153,11 @@ function calculateOG() {
   let sumPcalc = 0;
   const Pcalc = [], Dm = [], Li = [], fHi = [];
   for (let i = 1; i <= 4; i++) {
-    const potAgua = ogReadNum('potAgua' + i) || 0; // kW
-    const diam_mm = ogReadNum('diam' + i) || 0;    // mm
+    const potAgua = calc.potenciasAgua[i - 1] || 0; // kW
+    const diam_mm = calc.diametros[i - 1] || 0;     // mm
     Pcalc[i] = potAgua * 1000;   // W
     Dm[i]    = diam_mm / 1000;   // m
-    Li[i]    = ogReadNum('og_L' + i) || 0;
+    Li[i]    = calc.brazos[i - 1] || 0;
     fHi[i]   = ogReadNum('og_fH' + i) || 0;
     sumPcalc += Pcalc[i];
 
@@ -199,6 +202,7 @@ function calculateOG() {
     `${materialLabel}  (Ơs=${fmt(sigmaS / 1e6, 1)} MPa · Ơt=${fmt(sigmaT / 1e6, 1)} MPa)`;
 
   // ── Validación eje tubular (hollow shaft) – 1" a 8" (SCH40/SCH80) ──
+  const pipeStresses = [];
   ogPipeSizes(schedule).forEach(row => {
     const d_in = row[0];
     const doM  = row[3];   // D_ext_m
@@ -207,6 +211,7 @@ function calculateOG() {
 
     const shearC = denom > 0 ? 16 * Math.sqrt(TQmax * TQmax + Mmax * Mmax) * doM / denom : 0;
     const tensC  = denom > 0 ? 16 * (Mmax + Math.sqrt(TQmax * TQmax + Mmax * Mmax)) * doM / denom : 0;
+    pipeStresses.push(shearC, tensC);
 
     document.getElementById('og_do_' + d_in).value = fmt(doM, 5);
     document.getElementById('og_di_' + d_in).value = fmt(diM, 5);
@@ -216,6 +221,7 @@ function calculateOG() {
     setPass('og_shearOK_' + d_in, sigmaS > 0 && shearC < sigmaS, 'SI', 'NO');
     setPass('og_tensOK_' + d_in, sigmaT > 0 && tensC < sigmaT, 'SI', 'NO');
   });
+  OG_LAST_RESULT = Object.freeze({ TQmax, Mmax, dsShear_m, dsTensile_m, pipeStresses: Object.freeze(pipeStresses) });
 }
 
 // =====================================================

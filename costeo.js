@@ -113,10 +113,17 @@ function _cstFieldNum(row, field) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function _cstValidRowNumber(value) {
+  return (typeof value === 'number' || typeof value === 'string') && String(value).trim() !== '' &&
+    Number.isFinite(Number(value)) && Number(value) >= 0;
+}
+
 /* Same grouped-thousands look as the "Valor parcial" column, used for the
    Unitario field so it reads like a currency value while at rest; the raw
    number is shown instead while the field has focus, for easy editing. */
 function _cstMoneyFmt(n) {
+  if (n === null || n === undefined) return '0';
+  if (!_cstValidRowNumber(n)) return String(n ?? '');
   return (Number(n) || 0).toLocaleString('es-CO');
 }
 
@@ -191,8 +198,8 @@ function _matRowHtml(r) {
       <input class="cst-input${showManualTxt ? '' : ' hidden'}" data-field="codigoManual" placeholder="Código / referencia" value="${_escCost(r.codigoManual)}" />
     </td>
     <td><input class="cst-input" data-field="desc" value="${_escCost(r.desc)}"${isNoAplica ? ' readonly' : ''} /></td>
-    <td><input class="cst-input cst-input-qty" type="number" min="0" max="99" step="1" data-field="qty" value="${r.qty}" /></td>
-    <td><input class="cst-input cst-input-money" type="text" inputmode="decimal" data-field="unit" value="${_cstMoneyFmt(r.unit)}"${isNoAplica ? ' readonly' : ''} /></td>
+    <td><input class="cst-input cst-input-qty${_cstValidRowNumber(r.qty) ? '' : ' status-error'}" type="number" min="0" max="99" step="1" data-field="qty" value="${_escCost(r.qty)}" /></td>
+    <td><input class="cst-input cst-input-money${_cstValidRowNumber(r.unit) ? '' : ' status-error'}" type="text" inputmode="decimal" data-field="unit" value="${_escCost(_cstMoneyFmt(r.unit))}"${isNoAplica ? ' readonly' : ''} /></td>
     <td><input class="cst-input input-calc" data-out="parcial" readonly value="${parcial.toLocaleString('es-CO')}" /></td>
     <td><input class="cst-input" data-field="comentarios" value="${_escCost(r.comentarios)}" /></td>
     <td><span class="cst-status cst-status-${status.kind}">${status.text}</span></td>
@@ -204,8 +211,8 @@ function _srvRowHtml(r) {
   const parcial = _cstFieldNum(r, 'qty') * _cstFieldNum(r, 'unit');
   return `<tr data-row-id="${r.id}">
     <td><input class="cst-input" data-field="desc" value="${_escCost(r.desc)}" /></td>
-    <td><input class="cst-input" type="number" min="0" step="1" data-field="qty" value="${r.qty}" /></td>
-    <td><input class="cst-input" type="number" min="0" step="1" data-field="unit" value="${r.unit}" /></td>
+    <td><input class="cst-input${_cstValidRowNumber(r.qty) ? '' : ' status-error'}" type="number" min="0" step="1" data-field="qty" value="${_escCost(r.qty)}" /></td>
+    <td><input class="cst-input${_cstValidRowNumber(r.unit) ? '' : ' status-error'}" type="number" min="0" step="1" data-field="unit" value="${_escCost(r.unit)}" /></td>
     <td><input class="cst-input input-calc" data-out="parcial" readonly value="${parcial.toLocaleString('es-CO')}" /></td>
     <td><button type="button" class="btn-db btn-db-del" data-action="del-srv">✕</button></td>
   </tr>`;
@@ -272,6 +279,7 @@ function _attachRowTableListeners() {
     if (!row) return;
 
     row[field] = TEXT_FIELDS.has(field) ? e.target.value : _numFromInput(e.target.value);
+    if (!TEXT_FIELDS.has(field)) e.target.classList.toggle('status-error', !_cstValidRowNumber(row[field]));
 
     if (STRUCTURAL_FIELDS.has(field)) {
       // Category/code selection drives catalog lookups and toggles the
@@ -293,6 +301,7 @@ function _attachRowTableListeners() {
     const row = _cstState.servicios.find(r => r.id === id);
     if (!row) return;
     row[field] = field === 'desc' ? e.target.value : _numFromInput(e.target.value);
+    if (field !== 'desc') e.target.classList.toggle('status-error', !_cstValidRowNumber(row[field]));
     calculateCosteo();
   };
 
@@ -302,7 +311,7 @@ function _attachRowTableListeners() {
       if (e.target.dataset.field !== 'unit') return;
       const tr = e.target.closest('tr');
       const row = _cstState.materiales.find(r => r.id === tr?.dataset.rowId);
-      if (row) e.target.value = row.unit ? String(row.unit) : '';
+      if (row) e.target.value = row.unit === 0 ? '' : String(row.unit ?? '');
     });
     matBody.addEventListener('focusout', e => {
       if (e.target.dataset.field !== 'unit') return;
@@ -330,8 +339,9 @@ function _attachRowTableListeners() {
 
 
 function _numFromInput(raw) {
-  const n = Number(String(raw ?? '').replace(/,/g, '.'));
-  return Number.isFinite(n) ? n : 0;
+  const text = String(raw ?? '').trim();
+  const n = Number(text.replace(/,/g, '.'));
+  return text !== '' && Number.isFinite(n) ? n : text;
 }
 
 /* ── Updates a row's own readonly output cells in place (no full rebuild). ── */
@@ -446,6 +456,56 @@ function _updateCosteoOfferPrice() {
   document.getElementById('cst_precio_total_oferta').value = valid
     ? (Number(price.value) * quantity).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : '';
+}
+
+function collectCosteoExportInputErrors() {
+  const errors = [];
+  const read = (id, label, valid, rule) => {
+    const raw = String(document.getElementById(id).value).trim();
+    const n = raw === '' ? NaN : Number(raw);
+    if (!Number.isFinite(n) || !valid(n)) errors.push(`${label}: ${rule}.`);
+  };
+  read('cst_cantidad', 'Cantidad de equipos', n => Number.isInteger(n) && n > 0, 'ingrese un entero mayor que cero');
+  read('cst_dolar', 'Tasa de cambio', n => n > 0, 'ingrese un valor mayor que cero');
+  for (const [id, label] of [
+    ['cst_margen_materiales_pct', 'Margen de materiales'],
+    ['cst_margen_ingenieria_pct', 'Margen de ingeniería'],
+    ['cst_imprevistos_pct', 'Imprevistos'],
+    ['cst_financiero_pct', 'Tasa financiera'],
+    ['cst_administrativos_pct', 'Gastos administrativos'],
+    ['cst_comision_pct', 'Comisión'],
+    ['cst_polizas_pct', 'Pólizas'],
+  ]) read(id, label, n => n >= 0 && n <= 99.9, 'ingrese un porcentaje entre 0 y 99,9');
+  read('cst_financiero_cuotas', 'Número de cuotas', n => Number.isInteger(n) && n >= 0, 'ingrese un entero no negativo');
+  for (const [id, label] of [['cst_empaque_val', 'Empaque'], ['cst_transporte_val', 'Transporte']]) {
+    read(id, label, n => n >= 0, 'ingrese un valor no negativo');
+  }
+  for (const [kind, rows] of [['Material', _cstState.materiales], ['Servicio', _cstState.servicios]]) {
+    rows.forEach((row, i) => {
+      if (!_cstValidRowNumber(row.qty)) errors.push(`${kind} ${i + 1}: ingrese una cantidad numérica no negativa.`);
+      if (!_cstValidRowNumber(row.unit)) errors.push(`${kind} ${i + 1}: ingrese un precio unitario numérico no negativo.`);
+    });
+  }
+  return errors;
+}
+
+function collectCosteoExportResultErrors(type) {
+  const errors = [];
+  if (!Object.values(_cstComputed).every(Number.isFinite)) {
+    errors.push('Los resultados del presupuesto no son números finitos; revise las cantidades y los precios.');
+  }
+  if (type === 'oferta') {
+    const currency = document.getElementById('cst_moneda_oferta').value;
+    if (currency !== 'COP' && currency !== 'USD') errors.push('Seleccione COP o USD como moneda de la oferta.');
+    const price = document.getElementById('cst_precio_unitario_oferta');
+    const raw = String(price.value).trim();
+    if (raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0 || !price.checkValidity()) {
+      errors.push('Precio unitario de oferta: ingrese un importe válido no negativo.');
+    } else if (!Number.isFinite(Number(raw) * Number(document.getElementById('cst_cantidad').value))) {
+      errors.push('El precio total de la oferta no es un número finito.');
+    }
+  }
+  return errors;
 }
 
 function getCosteoOfferData() {
@@ -628,13 +688,13 @@ function restoreCosteoFromRecord(fields) {
       codigo: r.codigo || '',
       codigoManual: r.codigoManual || '',
       desc: r.desc || '',
-      qty: Number(r.qty) || 0,
-      unit: Number(r.unit) || 0,
+      qty: _numFromInput(r.qty),
+      unit: _numFromInput(r.unit),
       comentarios: r.comentarios || '',
     }));
 
   _cstState.servicios = parseRows(fields.cst_srv_rows_json, () => CST_DEFAULT_SERVICIOS.slice())
-    .map(r => ({ id: r.id || _cstNextId('s'), desc: r.desc || '', qty: Number(r.qty) || 0, unit: Number(r.unit) || 0 }));
+    .map(r => ({ id: r.id || _cstNextId('s'), desc: r.desc || '', qty: _numFromInput(r.qty), unit: _numFromInput(r.unit) }));
 
   renderMatRows();
   renderSrvRows();
@@ -713,16 +773,11 @@ function _xlLabelRow(ws, row, label, value) {
 }
 
 async function exportCosteoToExcel() {
-  // R-FUN-02: compuerta blanda - exige confirmación consciente si hay
-  // advertencias de ingeniería activas antes de emitir el Presupuesto.
-  if (typeof collectEngineeringWarnings === 'function' && typeof confirmExportWithWarnings === 'function') {
-    const warnings = collectEngineeringWarnings();
-    if (!confirmExportWithWarnings(warnings)) return;
-  }
   const btn = document.getElementById('btnExportCosteo');
   const prevTxt = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Generando...'; }
   try {
+    if (!prepareExportWithValidation('presupuesto')) return;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Generando...'; }
     const ExcelJS = await _ensureExcelJSLib();
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Presupuesto', { views: [{ showGridLines: false }] });
@@ -929,7 +984,7 @@ async function exportCosteoToExcel() {
     if (typeof _showToast === 'function') _showToast('✔ Presupuesto .xlsx generado correctamente.');
   } catch (err) {
     console.error('Fallo exportacion presupuesto XLSX:', err);
-    alert('No se pudo generar el archivo .xlsx del presupuesto. Intente de nuevo.');
+    alert('No se pudo generar el archivo .xlsx del presupuesto:\n' + err.message);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
   }

@@ -11,6 +11,8 @@ test('guardar y recuperar la selección conserva el tipo y restaura antiguos com
     STANDARD_PRODUCT_FIELDS: [],
     captureAgitatorPositions: () => ({}),
     restoreAgitatorPositions: () => {},
+    getCalculationState: () => ({ diametros: [0, 0, 0, 0] }),
+    getCalculationDisplayResults: () => ({}),
   } });
   document.getElementById('tipoMotorreductor').value = 'CONICO';
   document.getElementById('cod_linterna').value = 'Con linterna';

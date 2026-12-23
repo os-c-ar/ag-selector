@@ -14,15 +14,6 @@ function gradReadNum(id) {
   return isNaN(v) ? 0 : v;
 }
 
-// lee campos de la pestaña ① (formato es-CO: coma decimal, punto de miles)
-function gradReadNumEsCO(id) {
-  const el = document.getElementById(id);
-  if (!el) return 0;
-  const raw = String(el.value).trim().replace(/\./g, '').replace(',', '.');
-  const v = parseFloat(raw);
-  return isNaN(v) ? 0 : v;
-}
-
 function gradFmt(val, dec) {
   return isFinite(val) && val > 0 ? val.toFixed(dec) : '–';
 }
@@ -41,8 +32,9 @@ function calculateGradientTab1() {
   if (muEl && !muEl.value) muEl.value = GRAD_MU_DEFAULT;
   const mu = gradReadNum('grad1_mu') || GRAD_MU_DEFAULT;
 
-  const P_kW = gradReadNumEsCO('potenciaRequerida');
-  const V_m3 = gradReadNumEsCO('volumenUtil');
+  const calc = getCalculationState();
+  const P_kW = calc.potenciaRequerida;
+  const V_m3 = calc.volumenUtil;
   const P_W  = P_kW * 1000;
 
   document.getElementById('grad1_P').value = gradFmt(P_W, 1);

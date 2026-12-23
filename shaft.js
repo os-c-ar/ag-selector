@@ -213,21 +213,11 @@ function setPass(id, pass, cumple = 'Cumple', nocumple = 'No Cumple') {
 function calculateShaft() {
   // ── Read data from page1 results ──────────────────
   // These come from global calculation() in calculator.js
-  const L_str = document.getElementById('longitudEje').value;
-  const P_str = document.getElementById('motorCercano').value;
-  const rpm_str = document.getElementById('rpm').value;
-  const D1_str = document.getElementById('diam1').value;
-  const D2_str = document.getElementById('diam2').value;
-  const D3_str = document.getElementById('diam3').value;
-  const D4_str = document.getElementById('diam4').value;
-
-  const L     = codParseNum(L_str);
-  const Pmotor = parseFloat(P_str) || 0;   // kW
-  const rpm   = parseFloat(rpm_str) || 0;
-  const D1_mm = parseFloat(D1_str) || 0;
-  const D2_mm = parseFloat(D2_str) || 0;
-  const D3_mm = parseFloat(D3_str) || 0;
-  const D4_mm = parseFloat(D4_str) || 0;
+  const calc = getCalculationState();
+  const L = calc.longitudEje;
+  const Pmotor = calc.motorCercano || 0;
+  const rpm = calc.rpm;
+  const [D1_mm, D2_mm, D3_mm, D4_mm] = calc.diametros;
 
   // Display auto-read values on page2
   document.getElementById('sh_L').value     = fmtS(L, 3);
@@ -238,7 +228,7 @@ function calculateShaft() {
   document.getElementById('sh_D3').value    = D3_mm > 0 ? D3_mm.toFixed(0) : '–';
   document.getElementById('sh_D4').value    = D4_mm > 0 ? D4_mm.toFixed(0) : '–';
 
-  if (L <= 0 || Pmotor <= 0 || rpm <= 0) {
+  if (!Number.isFinite(L) || L <= 0 || Pmotor <= 0 || rpm <= 0) {
     // Not enough data from page1 yet
     return;
   }
@@ -252,9 +242,9 @@ function calculateShaft() {
   const Sb        = parseFloat(document.getElementById('sh_Sb').value)     || 0;
   const coup_in   = parseFloat(document.getElementById('sh_coup_diam').value);
   const coup_L    = parseFloat(document.getElementById('sh_coup_L').value) || 0;
-  const L1        = parseFloat(document.getElementById('sh_L1').value)     || 0; // dist prop4
-  const L2        = parseFloat(document.getElementById('sh_L2').value)     || 0; // dist prop3
-  const L3        = parseFloat(document.getElementById('sh_L3').value)     || 0; // dist prop2
+  const L1        = calc.brazos[3] || 0; // dist prop4
+  const L2        = calc.brazos[2] || 0; // dist prop3
+  const L3        = calc.brazos[1] || 0; // dist prop2
   const D64       = parseFloat(document.getElementById('sh_D64').value)    || 200;  // mm
   const D65       = parseFloat(document.getElementById('sh_D65').value)    || 20300; // N
 

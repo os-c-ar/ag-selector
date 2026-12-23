@@ -19,6 +19,15 @@ function diagramFixture(tankType = 'CIRCULAR', width = 2, length = 3) {
   const app = loadScripts(['diagram.js'], {
     document,
     globals: {
+      getCalculationState: () => {
+        const raw = document.getElementById('motorCercano').value;
+        return {
+          motorCercano: raw && Number.isFinite(Number(raw)) ? Number(raw) : null,
+          rpm: Number(document.getElementById('rpm').value),
+          diametros: [1, 2, 3, 4].map(n => Number(document.getElementById('diam' + n).value) || 0),
+          longitudEje: 2, despeje: 0.3, posiciones: [null, null, null, null],
+        };
+      },
       getAgitatorGeometry: () => ({ length: 2, clearance: 0.3, positions: [null, null, null, null] }),
       readCircularTankShape: () => ({ diamTop: 2, diamBottom: 2, bodyConico: false, fondo: 'PLANO' }),
       tankDiameterProfile: () => [{ h: 0, d: 2 }, { h: 2.5, d: 2 }],

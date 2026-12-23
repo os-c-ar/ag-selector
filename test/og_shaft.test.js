@@ -1,6 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const { loadScripts, createDocumentStub } = require('./helpers/load-scripts');
 
 // og_shaft.js depends on shaft.js (SIGMA_Y, TUBE_SCH40/80, setPass) and
@@ -53,6 +54,12 @@ test('calculateOG: reproduce TQmax/Mmax/ds del caso de referencia de "Cálculo d
   const materialSelect = document.getElementById('og_material');
   materialSelect.options = [{ text: 'SS 316' }];
   materialSelect.selectedIndex = 0;
+  sandbox.referenceState = {
+    motorCercano: 0.75, potAguaTotal: 0.308, rpm: 90,
+    potenciasAgua: [0.308, 0, 0, 0], diametros: [1000, 0, 0, 0],
+    brazos: [2.5, 0, 0, 0],
+  };
+  vm.runInContext('NFS_CALC_STATE = referenceState', sandbox);
 
   sandbox.calculateOG();
 

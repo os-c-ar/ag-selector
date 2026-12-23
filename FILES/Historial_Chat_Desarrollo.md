@@ -2282,6 +2282,65 @@ dimensiones universales: el diagrama sigue siendo orientativo y no sirve como pl
 comprobó la exclusión de la carpeta de Git.
 
 ---
+## 2026-12-23 — R-ARQ-04: estado numérico central de la selección
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** implementar R-ARQ-04 para evitar que los módulos posteriores dependan de resultados
+numéricos redondeados y vueltos a interpretar desde la interfaz.
+
+**Cambios:** `calculate()` publica una instantánea numérica inmutable con geometría, potencias,
+caudales, motor y otros resultados de la selección. Los cálculos de eje y gradiente, la codificación,
+el diagrama y la captura de estándares consumen esos valores; el gradiente se actualiza al recalcular
+la selección. El historial y la oferta reciben resultados formateados desde la misma instantánea,
+manteniendo la estructura de registros existente. El diámetro equivalente se limpia al pasar de un
+tanque rectangular a uno circular. Si el cálculo falla, no se conserva accesible la instantánea
+anterior; una geometría inválida no deja un volumen o gradiente previo.
+
+**Implicaciones:** las cifras mostradas conservan su formato, pero los cálculos posteriores usan
+mayor precisión. Por ello pueden variar los esfuerzos del eje, el gradiente o alguna codificación
+en un límite de redondeo; una potencia muy pequeña puede visualizarse como `0,00` y seguir siendo
+positiva internamente. Los documentos y registros siguen mostrando los valores redondeados, no
+una nueva precisión de presentación. La validación estricta de entradas y el bloqueo de exportación
+por datos inválidos no forman parte de este cambio y siguen pendientes.
+
+**Validación:** `npm test` con 54 pruebas aprobadas; pruebas de precisión, recálculo y datos
+inválidos. En navegador se verificaron selección, diagrama, eje, gradiente, cambio de geometría,
+datos de oferta y restauración en memoria de una selección; no se generó una oferta Word real.
+
+---
+## 2026-12-23 — R-FUN-02: bloqueo duro antes de exportar
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** impedir la generación de ofertas Word y presupuestos Excel con datos esenciales
+inválidos, conservando las advertencias de ingeniería como decisiones confirmables.
+
+**Cambios:** ambas exportaciones validan la geometría activa, fluido, velocidad, propelas y sus
+posiciones, longitud del eje y esfuerzos admisibles. También comprueban resultados calculados
+finitos y positivos donde corresponde. En costeo se validan cantidad de equipos, tasa de cambio,
+porcentajes, cuotas, empaque, transporte y cantidades y precios de las filas; para la oferta se
+valida adicionalmente la moneda y el precio final. Se permiten ceros válidos, como precios,
+factores de carga o diámetros en el vértice de un cono. Los valores inválidos de las filas de
+costeo se conservan visibles para corregirlos, incluso al restaurar una selección.
+
+**Implicaciones:** la exportación enumera los errores y se detiene antes de solicitar confirmación
+o abrir la plantilla. Las advertencias de RPM, nivel de agitación, potencia del motor y eje siguen
+permitiendo continuar o cancelar. La tasa de cambio debe ser positiva para ambos documentos: el
+presupuesto incluye valores en USD y la oferta ya la exigía también para precios en COP.
+
+**Validación:** `npm test` con 64 pruebas aprobadas y `git diff --check` sin errores. En navegador
+se comprobaron bloqueos, corrección de datos y aceptación o cancelación de advertencias. Se
+generaron en memoria un Excel real, reabierto con ExcelJS, y un Word real con la plantilla local,
+verificado como DOCX; no se guardaron archivos de prueba.
+
+**Continuidad desde otro equipo:** los cambios de estas dos etapas se trabajan en la rama `dev`.
+En el otro PC, actualizar esa rama desde `origin/dev` y consultar este historial antes de continuar
+con el plan. Las bases de datos vivas de `FILES/DATABASE/`, los planos de `FILES/PLANOS_REFERENCIA/`
+y los datos guardados en el navegador no se sincronizan mediante Git; deben trasladarse o respaldarse
+por separado y de forma autorizada cuando se necesiten.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

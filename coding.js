@@ -249,12 +249,13 @@ function _renderBreakdown({ parts }) {
 
 function updateCodingFromCalc() {
   const g = id => document.getElementById(id);
+  const calc = getCalculationState();
 
   /* Get active propeller types and diameters from the calculator */
   const props = [1, 2, 3, 4].map(n => {
     const tipo = g('tipo' + n)?.value || 'N.A.';
     const modelo = g('modelo' + n)?.value;
-    const D_mm = parseFloat(g('diam' + n)?.value) || 0;
+    const D_mm = calc.diametros[n - 1];
     return { tipo, modelo, D_mm, active: tipo !== 'N.A.' && D_mm > 0 };
   });
 
@@ -303,15 +304,15 @@ function updateCodingFromCalc() {
 
 
   /* Shaft length (m → keep as m, the generator converts to dm) */
-  const L = codParseNum(g('longitudEje')?.value) || 0;
+  const L = calc.longitudEje;
   if (g('cod_eje') && L > 0) g('cod_eje').value = L.toFixed(1);
 
   /* Motor power */
-  const mot = codParseNum(g('motorCercano')?.value) || 0;
+  const mot = calc.motorCercano;
   if (g('cod_potencia') && mot > 0) g('cod_potencia').value = mot;
 
   /* RPM */
-  const r = parseInt(g('rpm')?.value) || 0;
+  const r = Math.trunc(calc.rpm);
   if (g('cod_rpm') && r > 0) g('cod_rpm').value = r;
 
   /* Sync P2 fields visibility */

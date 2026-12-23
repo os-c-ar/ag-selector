@@ -241,6 +241,43 @@ function refreshPropellerCatalogSelectors() {
 // MAIN CALCULATION
 // =====================================================
 
+let NFS_CALC_STATE = null;
+
+function getCalculationState() {
+  if (!NFS_CALC_STATE) throw new Error('Los resultados de selección no están disponibles. Recalcule la selección.');
+  return NFS_CALC_STATE;
+}
+
+function getCalculationDisplayResults() {
+  const s = getCalculationState();
+  const positive = (value, decimals) => value > 0 ? fmt(value, decimals) : '–';
+  return {
+    areaSuperficial: fmt(s.areaSuperficial, 2),
+    volumenUtil: fmt(s.volumenUtil, 2),
+    diametroEquiv: s.tipoTanque === 'CIRCULAR' ? '' : fmt(s.diametroEquiv, 2),
+    factorViscosidad: fmt(s.factorViscosidad, 4),
+    intensidadRecomendada: s.intensidadRecomendada,
+    numPropelas: Number.isFinite(s.numPropelas) ? fmt(s.numPropelas, 0) : '–',
+    rpmRef: s.rpmRef > 0 ? s.rpmRef.toFixed(1) : '–',
+    rpmMax: s.rpmRef > 0 ? (s.rpmRef * 1.1).toFixed(1) : '–',
+    caudal1: positive(s.caudales[0], 1),
+    caudal2: positive(s.caudales[1], 1),
+    caudal3: positive(s.caudales[2], 1),
+    caudal4: positive(s.caudales[3], 1),
+    vueltas: fmt(s.vueltas, 2),
+    potAgua1: fmt(s.potenciasAgua[0], 4),
+    potAgua2: fmt(s.potenciasAgua[1], 4),
+    potAgua3: fmt(s.potenciasAgua[2], 4),
+    potAgua4: fmt(s.potenciasAgua[3], 4),
+    potAguaTotal: fmt(s.potAguaTotal, 4),
+    longitudEje: fmt(s.longitudEje, 3),
+    nivelAgitacion: fmt(s.nivelAgitacion, 3),
+    estadoAgitacion: s.estadoAgitacion,
+    potenciaRequerida: fmt(s.potenciaRequerida, 2),
+    motorCercano: s.motorCercano !== null ? s.motorCercano.toFixed(2) : '–',
+  };
+}
+
 function updateGeneralInfoSummary() {
   document.querySelectorAll('.general-info-summary output').forEach(output => {
     const source = output.getAttribute('for');
@@ -250,6 +287,7 @@ function updateGeneralInfoSummary() {
 }
 
 function calculate() {
+  NFS_CALC_STATE = null;
   updateGeneralInfoSummary();
   /* ── 1. Tank ── */
   const tankType = document.querySelector('input[name="tipoTanque"]:checked').value;
@@ -261,7 +299,7 @@ function calculate() {
 
   let tankDiameter;        // nominal/top diameter – used for labels and the rectangular Rp ratio
   let tankProfile = null;  // circular tank diameter-vs-height profile (null for rectangular tanks)
-  let areaSuperficial, volumenUtil;
+  let areaSuperficial, volumenUtil, diametroEquiv = NaN;
 
   if (tankType === 'CIRCULAR') {
     const shape = readCircularTankShape();
@@ -299,17 +337,14 @@ function calculate() {
     const ancho   = parseFloat(document.getElementById('ancho').value)   || 0;
     const longitud = parseFloat(document.getElementById('longitud').value) || 0;
     const dEquiv  = Math.sqrt(ancho * longitud * 4 / Math.PI);           // equiv diameter
+    diametroEquiv = dEquiv;
     tankDiameter  = dEquiv;
     areaSuperficial = ancho * longitud;                                   // actual rectangular area
-    document.getElementById('diametroEquiv').value = fmt(dEquiv, 2);
     volumenUtil = areaSuperficial * alturaUtil;
     coneNote.classList.add('hidden');
     torisNote.classList.add('hidden');
     bodyNote.classList.add('hidden');
   }
-
-  document.getElementById('areaSuperficial').value = fmt(areaSuperficial, 2);
-  document.getElementById('volumenUtil').value      = fmt(volumenUtil, 2);
 
   /* ── 2. Fluid ── */
   const proceso   = document.getElementById('proceso').value;
@@ -320,9 +355,7 @@ function calculate() {
   const bafles     = document.querySelector('input[name="bafles"]:checked').value === 'SI';
   const intensity  = getIntensity(proceso);
 
-  document.getElementById('factorViscosidad').value    = fmt(fVisc, 4);
   document.getElementById('viscosityEstimateNote').classList.toggle('hidden', viscosidad <= 2000);
-  document.getElementById('intensidadRecomendada').value  = intensity;
   document.getElementById('intensidadRecomendada2').value = intensity;
 
   /* ── 3. Propellers ── */
@@ -340,11 +373,10 @@ function calculate() {
   // Number of required propellers (based on propeller #1 diameter)
   const D1_mm = props[0].data.D;
   const D1_m  = D1_mm / 1000;
-  let numPropelasReq = '–';
+  let numPropelasReq = NaN;
   if (D1_mm > 0 && alturaUtil > 0) {
-    numPropelasReq = fmt((alturaUtil - 1.5 * D1_m) / D1_m, 0);
+    numPropelasReq = (alturaUtil - 1.5 * D1_m) / D1_m;
   }
-  document.getElementById('numPropelas').value = numPropelasReq;
 
   // Propeller positions (height from tank bottom), needed to evaluate the
   // tank diameter actually facing each propeller when the body/bottom tapers.
@@ -381,8 +413,6 @@ function calculate() {
 
   // RPM reference / max for propeller 1
   const rpmRef = props[0].data.rpm;
-  document.getElementById('rpmRef').value = rpmRef > 0 ? rpmRef.toFixed(1) : '–';
-  document.getElementById('rpmMax').value = rpmRef > 0 ? (rpmRef * 1.1).toFixed(1) : '–';
   const rpmWarning = document.getElementById('rpmWarningNote');
   const exceedsMaxRpm = rpmRef > 0 && rpm > rpmRef * 1.1;
   rpmWarning.classList.toggle('hidden', !exceedsMaxRpm);
@@ -403,14 +433,8 @@ function calculate() {
   const caudal3 = caudal2 + 0.25 * flows[2];
   const caudal4 = caudal3 + 0.25 * flows[3];
 
-  document.getElementById('caudal1').value = caudal1 > 0 ? fmt(caudal1, 1) : '–';
-  document.getElementById('caudal2').value = caudal2 > 0 ? fmt(caudal2, 1) : '–';
-  document.getElementById('caudal3').value = caudal3 > 0 ? fmt(caudal3, 1) : '–';
-  document.getElementById('caudal4').value = caudal4 > 0 ? fmt(caudal4, 1) : '–';
-
   // Vueltas/h = caudal4 / volumen
   const vueltas = (volumenUtil > 0 && caudal4 > 0) ? caudal4 / volumenUtil : NaN;
-  document.getElementById('vueltas').value = isNaN(vueltas) ? '–' : fmt(vueltas, 2);
 
   // ── Powers ──
   const powers = props.map(p => {
@@ -418,40 +442,32 @@ function calculate() {
     return propellerPower(p.data.Kp, rpm, p.data.D);
   });
 
-  document.getElementById('potAgua1').value = fmt(powers[0], 4);
-  document.getElementById('potAgua2').value = fmt(powers[1], 4);
-  document.getElementById('potAgua3').value = fmt(powers[2], 4);
-  document.getElementById('potAgua4').value = fmt(powers[3], 4);
-
   const potAguaTotal = powers.reduce((a, b) => a + b, 0);
-  document.getElementById('potAguaTotal').value = fmt(potAguaTotal, 4);
 
   /* ── 4. Results ── */
 
   // Shaft length: totalHeight – pct * D1_m
-  const longitudEje = updateAgitatorGeometry().length;
-  document.getElementById('longitudEje').value = isNaN(longitudEje) ? '–' : fmt(longitudEje, 3);
+  const updatedGeometry = updateAgitatorGeometry();
+  const longitudEje = updatedGeometry.length;
 
   // Agitation level: totalFlow / (area * 108)
   const nivelAgitacion = (areaSuperficial > 0 && caudal4 > 0)
     ? caudal4 / (areaSuperficial * 108)
     : NaN;
   const nivelEl = document.getElementById('nivelAgitacion');
-  nivelEl.value = isNaN(nivelAgitacion) ? '–' : fmt(nivelAgitacion, 3);
 
   // Color-code agitation level vs recommended range
+  let estadoAgitacion = '–';
   nivelEl.classList.remove('status-ok', 'status-warn', 'status-error');
   if (!isNaN(nivelAgitacion) && intensity !== '–') {
     const status = checkIntensity(nivelAgitacion, intensity);
     if (status === 'ok')   nivelEl.classList.add('status-ok');
     if (status === 'low')  nivelEl.classList.add('status-warn');
     if (status === 'high') nivelEl.classList.add('status-error');
-    document.getElementById('estadoAgitacion').value =
+    estadoAgitacion =
       status === 'ok'   ? '✔ DENTRO DEL RANGO RECOMENDADO' :
       status === 'low'  ? '⚠ POR DEBAJO DEL RANGO RECOMENDADO' :
                           '⚠ POR ENCIMA DEL RANGO RECOMENDADO';
-  } else {
-    document.getElementById('estadoAgitacion').value = '–';
   }
 
   // Required power:
@@ -460,38 +476,160 @@ function calculate() {
     ? potAguaTotal * fVisc * densidad * 1.4 * 1.3
     : potAguaTotal * fVisc * densidad * 1.3;
 
-  document.getElementById('potenciaRequerida').value = fmt(potenciaRequerida, 2);
-
   // Standard motor selection
   const motor = (typeof getAppliedStandard === 'function' && getAppliedStandard())
     ? getAppliedStandard().product.power : selectMotor(potenciaRequerida);
-  document.getElementById('motorCercano').value = motor !== null ? motor.toFixed(2) : '–';
-
-  /* ── Summary ── */
-  document.getElementById('sumCaudal').textContent     = caudal4 > 0 ? fmt(caudal4, 1) : '–';
-  document.getElementById('sumIntensidad').textContent = !isNaN(nivelAgitacion) ? fmt(nivelAgitacion, 1) : '–';
-  document.getElementById('sumRenovaciones').textContent = !isNaN(vueltas) ? fmt(vueltas, 1) : '–';
-  document.getElementById('sumPotencia').textContent   = fmt(potenciaRequerida, 1);
-
-  /* ── Reference table highlight ── */
-  document.querySelectorAll('#refTableBody tr').forEach(tr => {
-    const proc = tr.dataset.proceso;
-    tr.classList.toggle('active-row', proc === proceso);
+  NFS_CALC_STATE = Object.freeze({
+    tipoTanque: tankType, areaSuperficial, volumenUtil, diametroEquiv,
+    factorViscosidad: fVisc, intensidadRecomendada: intensity, numPropelas: numPropelasReq,
+    rpm, rpmRef, caudales: Object.freeze([caudal1, caudal2, caudal3, caudal4]),
+    vueltas, potenciasAgua: Object.freeze(powers), potAguaTotal,
+    diametros: Object.freeze(props.map(p => p.data.D)),
+    brazos: Object.freeze(updatedGeometry.arms.slice()),
+    posiciones: Object.freeze(updatedGeometry.positions.slice()), despeje: updatedGeometry.clearance,
+    longitudEje, nivelAgitacion, estadoAgitacion,
+    potenciaRequerida, motorCercano: motor,
   });
+  let completed = false;
+  try {
+    for (const [id, value] of Object.entries(getCalculationDisplayResults())) {
+      document.getElementById(id).value = value;
+    }
 
-  /* ── Tank diagram ── */
-  if (typeof drawTankDiagram === 'function') drawTankDiagram();
-  if (typeof drawTankTopView === 'function') drawTankTopView();
+    /* ── Summary ── */
+    document.getElementById('sumCaudal').textContent     = caudal4 > 0 ? fmt(caudal4, 1) : '–';
+    document.getElementById('sumIntensidad').textContent = !isNaN(nivelAgitacion) ? fmt(nivelAgitacion, 1) : '–';
+    document.getElementById('sumRenovaciones').textContent = !isNaN(vueltas) ? fmt(vueltas, 1) : '–';
+    document.getElementById('sumPotencia').textContent   = fmt(potenciaRequerida, 1);
 
-  /* ── Coding section ── */
-  if (typeof updateCodingFromCalc === 'function') updateCodingFromCalc();
-  if (typeof updateCostingFromSelection === 'function') updateCostingFromSelection();
-  if (typeof refreshStandardApplication === 'function') refreshStandardApplication(potenciaRequerida);
-  /* calculateShaft() (shaft.js) no se invoca: su pestaña está oculta y sus
-     resultados no alimentan ninguna exportación/memoria de cálculo vigente
-     (ver R-FUN-04 en el historial). og_shaft.js (calculateOG) es el cálculo
-     de eje activo. */
-  if (typeof calculateOG === 'function') calculateOG();
+    /* ── Reference table highlight ── */
+    document.querySelectorAll('#refTableBody tr').forEach(tr => {
+      const proc = tr.dataset.proceso;
+      tr.classList.toggle('active-row', proc === proceso);
+    });
+
+    /* ── Tank diagram ── */
+    if (typeof drawTankDiagram === 'function') drawTankDiagram();
+    if (typeof drawTankTopView === 'function') drawTankTopView();
+
+    /* ── Coding section ── */
+    if (typeof updateCodingFromCalc === 'function') updateCodingFromCalc();
+    if (typeof updateCostingFromSelection === 'function') updateCostingFromSelection();
+    if (typeof refreshStandardApplication === 'function') refreshStandardApplication(potenciaRequerida);
+    /* calculateShaft() (shaft.js) no se invoca: su pestaña está oculta y sus
+       resultados no alimentan ninguna exportación/memoria de cálculo vigente
+       (ver R-FUN-04 en el historial). og_shaft.js (calculateOG) es el cálculo
+       de eje activo. */
+    if (typeof calculateOG === 'function') calculateOG();
+    if (typeof calculateGradientTab1 === 'function') calculateGradientTab1();
+    completed = true;
+  } finally {
+    if (!completed) NFS_CALC_STATE = null;
+  }
+}
+
+function collectSelectionExportInputErrors() {
+  const errors = [];
+  const read = (id, label, allowZero = false) => {
+    const raw = String(document.getElementById(id).value).trim();
+    const n = raw === '' ? NaN : Number(raw);
+    if (!Number.isFinite(n) || (allowZero ? n < 0 : n <= 0)) {
+      errors.push(`${label}: ingrese un número ${allowZero ? 'no negativo' : 'mayor que cero'}.`);
+      return null;
+    }
+    return n;
+  };
+  const total = read('alturaTotal', 'Altura total');
+  const useful = read('alturaUtil', 'Altura útil');
+  if (total !== null && useful !== null && useful > total) {
+    errors.push('La altura útil no puede superar la altura total.');
+  }
+  const tank = document.querySelector('input[name="tipoTanque"]:checked')?.value;
+  if (tank === 'RECTANGULAR') {
+    read('ancho', 'Ancho del tanque');
+    read('longitud', 'Longitud del tanque');
+  } else if (tank === 'CIRCULAR') {
+    if (document.getElementById('cuerpoConico').checked) {
+      const top = read('diametroSuperior', 'Diámetro superior');
+      const bottom = read('diametroInferior', 'Diámetro inferior', true);
+      if (top !== null && bottom !== null && bottom >= top) {
+        errors.push('El diámetro inferior debe ser menor que el diámetro superior.');
+      }
+    } else {
+      const diameter = read('diametro', 'Diámetro del tanque');
+      const bottomType = document.querySelector('input[name="fondoTanque"]:checked')?.value;
+      if (bottomType === 'CONICO') {
+        const height = read('alturaCono', 'Altura del cono');
+        const bottom = read('diametroFondoCono', 'Diámetro del fondo del cono', true);
+        if (height !== null && total !== null && height > total) errors.push('La altura del cono no puede superar la altura total.');
+        if (bottom !== null && diameter !== null && bottom >= diameter) errors.push('El diámetro del fondo del cono debe ser menor que el diámetro del tanque.');
+      } else if (bottomType === 'TORISFERICO') {
+        const height = read('alturaTorisferico', 'Altura del fondo toriesférico');
+        if (height !== null && total !== null && height > total) errors.push('La altura del fondo toriesférico no puede superar la altura total.');
+        if (height !== null && diameter !== null && height > diameter / 2 + 1e-9) errors.push('La altura del fondo toriesférico no puede superar la mitad del diámetro.');
+      } else if (bottomType !== 'PLANO') {
+        errors.push('Seleccione un fondo de tanque válido.');
+      }
+    }
+  } else {
+    errors.push('Seleccione un perfil de tanque válido.');
+  }
+
+  read('viscosidad', 'Viscosidad');
+  read('densidad', 'Densidad');
+  read('rpm', 'Velocidad de rotación');
+  read('og_sigmaS', 'Esfuerzo admisible de corte');
+  read('og_sigmaT', 'Esfuerzo admisible de tensión');
+  const mode = document.getElementById('shaftLengthMode').value;
+  if (mode === 'manual') read('shaftLengthManual', 'Longitud manual del eje');
+  else if (mode !== 'auto') errors.push('Seleccione un modo válido de longitud del eje.');
+  for (let n = 1; n <= 4; n++) {
+    const model = document.getElementById('modelo' + n).value;
+    const type = document.getElementById('tipo' + n).value;
+    if (n > 1 && model === 'N.A.' && type === 'N.A.') continue;
+    const data = Object.hasOwn(PROPELLERS, model) ? PROPELLERS[model] : null;
+    if (!data || model === 'N.A.' || type !== data.type ||
+        ['D', 'Kp', 'Nq', 'rpm'].some(key => !Number.isFinite(data[key]) || data[key] <= 0)) {
+      errors.push(`Propela ${n}: seleccione un modelo con datos técnicos válidos.`);
+      continue;
+    }
+    read(n === 1 ? 'pctFondo' : 'pctSeparacion' + n, `Posición de la propela ${n}`, true);
+    read('og_fH' + n, `Factor de carga de la propela ${n}`, true);
+  }
+  return errors;
+}
+
+function collectSelectionExportResultErrors() {
+  const s = getCalculationState();
+  const errors = [];
+  if (!Number.isFinite(s.areaSuperficial) || s.areaSuperficial <= 0) errors.push('El área superficial calculada no es válida.');
+  if (!Number.isFinite(s.volumenUtil) || s.volumenUtil <= 0) errors.push('El volumen útil calculado no es válido.');
+  if (!Number.isFinite(s.potenciaRequerida) || s.potenciaRequerida <= 0) errors.push('La potencia requerida calculada no es válida.');
+  if (!OG_LAST_RESULT || ![OG_LAST_RESULT.TQmax, OG_LAST_RESULT.Mmax, OG_LAST_RESULT.dsShear_m,
+    OG_LAST_RESULT.dsTensile_m, ...OG_LAST_RESULT.pipeStresses].every(Number.isFinite)) {
+    errors.push('Los resultados de esfuerzo del eje no están disponibles o no son finitos.');
+  }
+  const total = Number(document.getElementById('alturaTotal').value);
+  if (!Number.isFinite(s.longitudEje) || s.longitudEje <= 0 ||
+      s.posiciones.some(position => position !== null &&
+        (!Number.isFinite(position) || position < 0 || position > total))) {
+    errors.push('Revise la longitud y las posiciones: hay datos inválidos o propelas fuera del tanque.');
+  }
+  return errors;
+}
+
+function prepareExportWithValidation(type) {
+  const errors = [...collectSelectionExportInputErrors(), ...collectCosteoExportInputErrors()];
+  if (!errors.length) {
+    calculateCosteo();
+    errors.push(...collectSelectionExportResultErrors(), ...collectCosteoExportResultErrors(type));
+  }
+  if (errors.length) {
+    alert('No se puede generar el documento. Corrija los siguientes datos:\n\n' +
+      errors.map(error => '- ' + error).join('\n'));
+    return false;
+  }
+  return confirmExportWithWarnings(collectEngineeringWarnings());
 }
 
 /**

@@ -26,6 +26,8 @@ function _offerText(id) {
 }
 
 function _offerCurrentData() {
+  const calc = getCalculationState();
+  const propDiameter = index => calc.diametros[index] > 0 ? String(calc.diametros[index]) : '–';
   const fromGather = (typeof gatherSelectionData === 'function') ? gatherSelectionData() : null;
   if (fromGather) {
     const props = Array.isArray(fromGather.propelas) ? fromGather.propelas : [];
@@ -164,25 +166,22 @@ function _offerCurrentData() {
     pctFondo: _offerField('pctFondo'),
     prop1Tipo: _offerField('tipo1'),
     prop1Modelo: _offerField('modelo1'),
-    prop1Diametro: _offerField('diam1'),
+    prop1Diametro: propDiameter(0),
     prop2Tipo: _offerField('tipo2'),
     prop2Modelo: _offerField('modelo2'),
-    prop2Diametro: _offerField('diam2'),
+    prop2Diametro: propDiameter(1),
     prop3Tipo: _offerField('tipo3'),
     prop3Modelo: _offerField('modelo3'),
-    prop3Diametro: _offerField('diam3'),
+    prop3Diametro: propDiameter(2),
     prop4Tipo: _offerField('tipo4'),
     prop4Modelo: _offerField('modelo4'),
-    prop4Diametro: _offerField('diam4'),
+    prop4Diametro: propDiameter(3),
     agitadorSeleccionado: _offerField('agitadorSeleccionado'),
     motoreductorSeleccionado: _offerField('motoreductorSeleccionado'),
     codigoAgitador: _offerText('cod_resultado'),
     comentarios: _offerField('comentarios'),
     consideraciones: [...document.querySelectorAll('.input-comentario-line')].map(i => i.value || ''),
     consideracionesComerciales: [...document.querySelectorAll('.input-cst-comercial-line')].map(i => i.value || ''),
-    potenciaRequerida: _offerField('potenciaRequerida'),
-    numPropelas: _offerField('numPropelas'),
-    nivelAgitacion: _offerField('nivelAgitacion'),
     cod_tipo1: _offerField('cod_tipo1'),
     cod_num1: _offerField('cod_num1'),
     cod_diam1: _offerField('cod_diam1'),
@@ -197,26 +196,7 @@ function _offerCurrentData() {
     cod_adicional: _offerField('cod_adicional'),
     monedaOferta: 'COP (Pesos colombianos)',
     sitioEntrega: 'En sus instalaciones en territorio nacional',
-    areaSuperficial: _offerField('areaSuperficial'),
-    volumenUtil: _offerField('volumenUtil'),
-    diametroEquiv: _offerField('diametroEquiv'),
-    factorViscosidad: _offerField('factorViscosidad'),
-    intensidadRecomendada: _offerField('intensidadRecomendada'),
-    rpmRef: _offerField('rpmRef'),
-    rpmMax: _offerField('rpmMax'),
-    caudal1: _offerField('caudal1'),
-    caudal2: _offerField('caudal2'),
-    caudal3: _offerField('caudal3'),
-    caudal4: _offerField('caudal4'),
-    vueltas: _offerField('vueltas'),
-    potAgua1: _offerField('potAgua1'),
-    potAgua2: _offerField('potAgua2'),
-    potAgua3: _offerField('potAgua3'),
-    potAgua4: _offerField('potAgua4'),
-    potAguaTotal: _offerField('potAguaTotal'),
-    longitudEje: _offerField('longitudEje'),
-    estadoAgitacion: _offerField('estadoAgitacion'),
-    motorCercano: _offerField('motorCercano'),
+    ...getCalculationDisplayResults(),
   };
 }
 
@@ -654,13 +634,7 @@ function _offerOutputName(data) {
 
 async function generateOfferDraft() {
   try {
-    // R-FUN-02: compuerta blanda - exige confirmación consciente si hay
-    // advertencias de ingeniería activas (RPM, nivel de agitación, potencia,
-    // eje) antes de emitir la Oferta.
-    if (typeof collectEngineeringWarnings === 'function' && typeof confirmExportWithWarnings === 'function') {
-      const warnings = collectEngineeringWarnings();
-      if (!confirmExportWithWarnings(warnings)) return;
-    }
+    if (!prepareExportWithValidation('oferta')) return;
     const data = _offerCurrentData();
     data.costeoOferta = getCosteoOfferData();
     const anyKey = [data.cliente, data.cotizacion, data.agitadorSeleccionado, data.codigoAgitador].join('').trim();

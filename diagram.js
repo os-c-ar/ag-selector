@@ -377,11 +377,11 @@ function drawTankDiagram() {
   /* Etiqueta del motorreductor: potencia del motor estándar más cercano
      (`motorCercano`, calculado en calculator.js) y velocidad de salida
      (= rpm del agitador, ya que el motorreductor reduce hasta esa rpm). */
-  const motorPower = document.getElementById('motorCercano')?.value;
-  const motorPowerKw = Number(motorPower);
-  const motorRpmVal = parseFloat(document.getElementById('rpm')?.value);
-  const motorLabel = (motorPower && motorPower !== '–' && motorRpmVal > 0)
-    ? `${motorPower} kW · ${motorRpmVal.toFixed(0)} rpm`
+  const calc = getCalculationState();
+  const motorPowerKw = calc.motorCercano;
+  const motorRpmVal = calc.rpm;
+  const motorLabel = (motorPowerKw !== null && motorRpmVal > 0)
+    ? `${motorPowerKw.toFixed(2)} kW · ${motorRpmVal.toFixed(0)} rpm`
     : null;
   const motorType = document.getElementById('tipoMotorreductor')?.value || 'COAXIAL';
   const hasLantern = document.getElementById('cod_linterna')?.value === 'Con linterna';
@@ -390,16 +390,15 @@ function drawTankDiagram() {
   /* Propeller data [0]=P1 (bottom) … [3]=P4 (top) */
   const props = [1, 2, 3, 4].map(n => {
     const tipo = document.getElementById('tipo'  + n)?.value || 'N.A.';
-    const D_mm = parseFloat(document.getElementById('diam' + n)?.value) || 0;
+    const D_mm = calc.diametros[n - 1];
     return { active: tipo !== 'N.A.' && D_mm > 0, D_m: D_mm / 1000 };
   });
-  const geometry = getAgitatorGeometry();
-  if (!Number.isFinite(geometry.length) || !Number.isFinite(geometry.clearance)) {
+  if (!Number.isFinite(calc.longitudEje) || !Number.isFinite(calc.despeje)) {
     _diagEmpty(svg);
     return;
   }
-  const clearance = geometry.clearance;
-  const propH = geometry.positions.map(h =>
+  const clearance = calc.despeje;
+  const propH = calc.posiciones.map(h =>
     h !== null && Number.isFinite(h) && h >= 0 && h <= alturaTotal + 0.001 ? h : null);
   const activePropNames = props.map((p, i) => p.active ? `P${i + 1}` : null).filter(Boolean);
 
