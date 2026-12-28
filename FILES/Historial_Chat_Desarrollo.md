@@ -2384,6 +2384,28 @@ lectura retrocompatible, envoltorio v1 y conteos de las bases físicas. `node --
 la sintaxis de los módulos modificados y `npm test` aprobó **68 pruebas**.
 
 ---
+## 2026-12-28 — R-ARQ-06: librerías externas locales y verificadas
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** centralizar las cargas de librerías externas y permitir continuar exportando
+documentos y archivos Excel cuando no haya conexión a Internet.
+
+**Cambio:** se creó `NFS_VENDOR` en [persist.js](../persist.js) como cargador único para PizZip,
+XLSX y ExcelJS. Cuando una librería se solicita por primera vez, el cargador prueba primero su
+copia local en `FILES/VENDOR/` y después el CDN de jsDelivr. Las cargas se cachean y se verifican
+mediante integridad SHA-384 SRI.
+
+Las funciones anteriores de carga quedaron reemplazadas en [offer.js](../offer.js),
+[costeo.js](../costeo.js), [records.js](../records.js), [materials.js](../materials.js) y
+[costeo_db.js](../costeo_db.js), por lo que todas las funciones reutilizan la misma instancia.
+Se conservaron PizZip 3.1.6, XLSX 0.18.5 y ExcelJS 4.4.0.
+
+**Validación:** se añadió [test/vendor.test.js](../test/vendor.test.js) para comprobar que existan
+las tres copias locales y que sus hashes coincidan con la integridad configurada. `node --check`
+confirmó la sintaxis de los módulos modificados y `npm test` aprobó **69 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

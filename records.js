@@ -350,17 +350,7 @@ function restoreSelectionData(rec) {
 // =====================================================
 async function _ensureXLSXLib() {
   if (window.XLSX) return window.XLSX;
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-    script.async = true;
-    script.onload = () => {
-      if (window.XLSX) resolve(window.XLSX);
-      else reject(new Error('No se pudo inicializar la libreria XLSX.'));
-    };
-    script.onerror = () => reject(new Error('No se pudo cargar la libreria XLSX.'));
-    document.head.appendChild(script);
-  });
+  return NFS_VENDOR.loadScript('xlsx');
 }
 
 function _buildExportFileBaseName(record) {

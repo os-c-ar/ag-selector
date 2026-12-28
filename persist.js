@@ -42,6 +42,60 @@ const NFS_UTIL = (function () {
 })();
 if (typeof window !== 'undefined') window.NFS_UTIL = NFS_UTIL;
 
+const NFS_VENDOR = (function () {
+  const LIBRARIES = {
+    pizzip: {
+      globalName: 'PizZip',
+      local: 'FILES/VENDOR/pizzip-3.1.6.min.js',
+      cdn: 'https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js',
+      integrity: 'sha384-rnjExmjCaDWaowRcCCOk56i8955lWoSW72U8x5fXl5ZlK5WdLw6pysbY/7nbfwMJ',
+    },
+    xlsx: {
+      globalName: 'XLSX',
+      local: 'FILES/VENDOR/xlsx-0.18.5.full.min.js',
+      cdn: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+      integrity: 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw',
+    },
+    exceljs: {
+      globalName: 'ExcelJS',
+      local: 'FILES/VENDOR/exceljs-4.4.0.min.js',
+      cdn: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+      integrity: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz',
+    },
+  };
+  const pending = {};
+
+  function loadScript(key) {
+    const spec = LIBRARIES[key];
+    if (!spec) return Promise.reject(new Error('Librería externa desconocida: ' + key));
+    if (window[spec.globalName]) return Promise.resolve(window[spec.globalName]);
+    if (pending[key]) return pending[key];
+
+    pending[key] = (async () => {
+      for (const source of [spec.local, spec.cdn]) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = source;
+            script.async = true;
+            script.integrity = spec.integrity;
+            if (source === spec.cdn) script.crossOrigin = 'anonymous';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('No se pudo cargar desde ' + source));
+            document.head.appendChild(script);
+          });
+          if (window[spec.globalName]) return window[spec.globalName];
+        } catch (_) {}
+      }
+      throw new Error('No se pudo cargar ' + spec.globalName + ' desde el paquete local ni desde el CDN.');
+    })();
+    return pending[key];
+  }
+
+  return { LIBRARIES, loadScript };
+})();
+if (typeof window !== 'undefined') window.NFS_VENDOR = NFS_VENDOR;
+
 const NFS_HANDLES = (function () {
   const DB_NAME = 'nfs_handles_db';
   const STORE   = 'handles';

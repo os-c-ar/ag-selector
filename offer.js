@@ -2,17 +2,7 @@
 
 async function _ensurePizZip() {
   if (window.PizZip) return window.PizZip;
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/pizzip@3.1.6/dist/pizzip.min.js';
-    script.async = true;
-    script.onload = () => {
-      if (window.PizZip) resolve(window.PizZip);
-      else reject(new Error('No se pudo inicializar PizZip.'));
-    };
-    script.onerror = () => reject(new Error('No se pudo cargar PizZip desde CDN.'));
-    document.head.appendChild(script);
-  });
+  return NFS_VENDOR.loadScript('pizzip');
 }
 
 function _offerField(id) {

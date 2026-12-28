@@ -740,17 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
    ===================================================== */
 async function _ensureExcelJSLib() {
   if (window.ExcelJS) return window.ExcelJS;
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
-    script.async = true;
-    script.onload = () => {
-      if (window.ExcelJS) resolve(window.ExcelJS);
-      else reject(new Error('No se pudo inicializar la libreria ExcelJS.'));
-    };
-    script.onerror = () => reject(new Error('No se pudo cargar la libreria ExcelJS.'));
-    document.head.appendChild(script);
-  });
+  return NFS_VENDOR.loadScript('exceljs');
 }
 
 const CST_FILL_BLUE_HEADER  = 'FFDBEEF4';
