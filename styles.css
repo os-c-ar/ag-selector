@@ -2090,6 +2090,9 @@ dialog.modal-dialog > .modal-container {
   .page-header {
     flex-wrap: wrap;
   }
+  .header-title {
+    min-width: 0;
+  }
   .header-controls {
     width: 100%;
   }

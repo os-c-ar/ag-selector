@@ -2501,6 +2501,33 @@ asociación automática de etiquetas. `node --check` confirmó la sintaxis modif
 aprobó **78 pruebas**.
 
 ---
+## 2026-12-28 — Plan de versiones para usuarios
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Acuerdo:** la versión 1.0 corresponde al commit `9bdc208` de `main`, identificado mediante
+la etiqueta Git `v1.0.0`. La rama `main` queda reservada para versiones publicadas; la etiqueta
+conserva la referencia a la 1.0 aunque la rama avance posteriormente.
+
+La rama `dev` se identifica como **2.0.0 — en pruebas**; `package.json` utiliza `2.0.0-dev`.
+La versión definitiva 2.0 aún no está publicada ni se ha fusionado a `main`.
+
+**Criterios futuros:** las correcciones usan el tercer número (por ejemplo, 2.0.1); las mejoras
+incrementales, el segundo (2.1.0, 2.2.0); y los cambios grandes o incompatibles, el primero
+(3.0.0). Cada publicación debe incluir notas breves con novedades, correcciones y acciones
+necesarias para usuarios.
+
+**Notas preliminares de 2.0:** mejoras de validación antes de exportar, cálculos, bases de datos,
+costeo, diagramas, impresión y presentación adaptable. Estas funciones aún requieren validación
+antes de anunciarlas como definitivas.
+
+**Antes de publicar 2.0:** respaldar las bases y datos del navegador; comprobar compatibilidad de
+lectura y escritura, incluida la vuelta a 1.0; verificar en navegador los flujos principales,
+advertencias de cambios sin guardar, impresión, exportaciones, archivos vinculados, uso sin
+conexión y presentación en pantallas pequeñas. Resolver los problemas encontrados, confirmar
+los resultados y preparar notas definitivas antes de promover a `main`. R-FUN-07 permanece en pausa.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
