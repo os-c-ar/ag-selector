@@ -2427,6 +2427,28 @@ código, descripción y precio.
 `node --check` confirmó la sintaxis de los módulos modificados y `npm test` aprobó **71 pruebas**.
 
 ---
+## 2026-12-28 — R-FUN-06: cambios pendientes y nueva selección
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** detectar cambios sin guardar, advertir antes de abandonar el documento y permitir
+limpiar el formulario sin recargar el navegador ni permanecer en modo `Actualizar selección`.
+
+**Cambio:** [records.js](../records.js) mantiene una firma de la selección, detecta cambios
+posteriores a cargar o guardar y compara el estado actual antes de salir. Un botón de actualización
+muestra `*` mientras existan cambios pendientes. Se añadió `beforeunload` para impedir salir
+accidentalmente con datos modificados.
+
+El botón **＋ Nueva selección** limpia los controles principales, restaura las listas y cálculos
+predeterminados, sale del modo `Actualizar selección` y conserva el historial existente. La limpieza
+no recarga la página ni elimina registros. [costeo.js](../costeo.js) incorpora el restablecimiento
+de los datos de Costeo a sus valores predeterminados.
+
+**Validación:** se añadió [test/dirty_state.test.js](../test/dirty_state.test.js) para comprobar
+la presencia de la advertencia, el marcador de cambios y el botón sin recarga. `node --check`
+confirmó la sintaxis de los módulos modificados y `npm test` aprobó **73 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

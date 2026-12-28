@@ -98,6 +98,48 @@ const NFS_RECORDS = (function () {
 
 /* Tracks whether the current form is editing an existing history record */
 let _activeRecordId = null;
+let _selectionDirty = false;
+let _selectionBaseline = null;
+let _suppressSelectionDirty = false;
+
+function _selectionStateSignature() {
+  if (typeof gatherSelectionData === 'function') {
+    try { return JSON.stringify(gatherSelectionData()); }
+    catch (_) {}
+  }
+  const state = {};
+  document.querySelectorAll('.main-content input, .main-content select, .main-content textarea').forEach(el => {
+    if (!el.id) return;
+    state[el.id] = el.type === 'checkbox' || el.type === 'radio'
+      ? (el.checked ? el.value : null)
+      : el.value;
+  });
+  return JSON.stringify(state);
+}
+
+function _markSelectionClean() {
+  _selectionBaseline = _selectionStateSignature();
+  _selectionDirty = false;
+  _updateDirtySelectionUI();
+}
+
+function _markSelectionDirty() {
+  if (_suppressSelectionDirty) return;
+  const current = _selectionStateSignature();
+  _selectionDirty = _selectionBaseline !== null && current !== _selectionBaseline;
+  _updateDirtySelectionUI();
+}
+
+function isSelectionDirty() {
+  return _selectionDirty;
+}
+
+function _updateDirtySelectionUI() {
+  const btn = document.getElementById('btnSaveSelection');
+  if (btn && _activeRecordId) {
+    btn.textContent = _selectionDirty ? '✏ Actualizar selección *' : '✏ Actualizar selección';
+  }
+}
 
 function _setSaveButtonMode() {
   const btn = document.getElementById('btnSaveSelection');
@@ -117,6 +159,7 @@ function _setSaveButtonMode() {
 function _setActiveRecord(idOrNull) {
   _activeRecordId = idOrNull || null;
   _setSaveButtonMode();
+  _updateDirtySelectionUI();
 }
 
 // =====================================================
@@ -223,6 +266,7 @@ function gatherSelectionData() {
 // =====================================================
 function restoreSelectionData(rec) {
   if (!rec) return;
+  _suppressSelectionDirty = true;
   if (typeof restoreStandardApplication === 'function') restoreStandardApplication(rec.standardApplication || null);
   restoreAgitatorPositions(rec.agitatorPositions, rec.pctFondo);
   if (!rec.standardApplication && rec.agitatorProductFields) {
@@ -340,6 +384,8 @@ function restoreSelectionData(rec) {
   if (typeof calculate        === 'function') calculate();
   if (typeof buildAgitatorCode === 'function') buildAgitatorCode();
   if (typeof calculateCosteo === 'function') calculateCosteo();
+  _suppressSelectionDirty = false;
+  _markSelectionClean();
 }
 
 // =====================================================
@@ -795,6 +841,7 @@ function saveCurrentSelection() {
   if (_activeRecordId) {
     const ok = NFS_RECORDS.update(_activeRecordId, data);
     if (ok) {
+      _markSelectionClean();
       _showToast('✔ Selección actualizada en el historial.');
       _recRenderBadge();
       return;
@@ -805,6 +852,7 @@ function saveCurrentSelection() {
 
   const newId = NFS_RECORDS.add(data);
   _setActiveRecord(newId);
+  _markSelectionClean();
   _showToast('✔ Selección guardada en el historial.');
   _recRenderBadge();
 }
@@ -835,6 +883,7 @@ function saveAsNewSelection() {
     derivadoDe: _activeRecordId,
   });
   _setActiveRecord(newId);
+  _markSelectionClean();
   _showToast('✔ Nueva selección guardada como "' + reference + '". El registro original no se modificó.');
   _recRenderBadge();
 }
@@ -850,6 +899,40 @@ function openRecordsModal() {
 
 function closeRecordsModal() {
   document.getElementById('recModal').classList.add('hidden');
+}
+
+function newSelection() {
+  if (_selectionDirty && !confirm('Hay cambios sin guardar. ¿Descartar estos cambios y crear una nueva selección?')) return;
+
+  _suppressSelectionDirty = true;
+  _setActiveRecord(null);
+  document.querySelectorAll('.main-content input, .main-content select, .main-content textarea').forEach(el => {
+    if (el.tagName === 'SELECT') {
+      for (const option of el.options) option.selected = option.defaultSelected;
+      if (!el.options.length) el.selectedIndex = -1;
+    } else if (el.type === 'checkbox' || el.type === 'radio') {
+      el.checked = el.defaultChecked;
+    } else if (typeof el.defaultValue === 'string') {
+      el.value = el.defaultValue;
+    }
+  });
+
+  if (typeof setDefaultDate === 'function') setDefaultDate();
+  if (typeof buildProcesoSelect === 'function') buildProcesoSelect();
+  if (typeof initModelDropdowns === 'function') initModelDropdowns();
+  if (typeof updateTankFieldVisibility === 'function') updateTankFieldVisibility();
+  if (typeof renderComentariosFromString === 'function') {
+    renderComentariosFromString('');
+    renderComentariosFromString('', 'comentariosInternasList', 'input-comentario-interna-line', 'comentariosInternas');
+  }
+  if (typeof resetCosteoSelectionState === 'function') resetCosteoSelectionState();
+  if (typeof switchTab === 'function') switchTab(1);
+  if (typeof calculate === 'function') calculate();
+  if (typeof buildAgitatorCode === 'function') buildAgitatorCode();
+
+  _suppressSelectionDirty = false;
+  _markSelectionClean();
+  _showToast('✔ Formulario listo para una nueva selección.');
 }
 
 function _recRenderTable() {
@@ -906,6 +989,7 @@ function recLoad(id) {
   }
   closeRecordsModal();
   _setActiveRecord(id);
+  _markSelectionClean();
   _showToast('✔ Selección cargada desde el historial.');
 }
 
@@ -1083,6 +1167,16 @@ function _e(str) {
 document.addEventListener('DOMContentLoaded', () => {
   NFS_RECORDS.init();
   _setSaveButtonMode();
+  setTimeout(() => {
+    _markSelectionClean();
+    document.addEventListener('input', _markSelectionDirty, true);
+    document.addEventListener('change', _markSelectionDirty, true);
+  }, 0);
+  window.addEventListener('beforeunload', event => {
+    if (!_selectionDirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
   _recRenderBadge();
   _recTryAutoReconnect();
 });

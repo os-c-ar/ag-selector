@@ -403,6 +403,51 @@ function buildCosteoRows() {
   attachCosteoListeners();
 }
 
+function resetCosteoSelectionState() {
+  _cstState.materiales = [];
+  _cstState.servicios = [];
+  _cstCloneDefaults();
+
+  document.querySelectorAll('[id^="cst_"]').forEach(el => {
+    if (el.tagName === 'SELECT') {
+      el.selectedIndex = 0;
+    } else if (el.type === 'checkbox' || el.type === 'radio') {
+      el.checked = el.defaultChecked;
+    } else {
+      el.value = el.defaultValue || '';
+    }
+  });
+
+  const defaults = {
+    cst_dolar: 3196,
+    cst_cantidad: 1,
+    cst_imprevistos_pct: 5,
+    cst_margen_materiales_pct: 30,
+    cst_margen_ingenieria_pct: 30,
+    cst_financiero_cuotas: 2,
+    cst_financiero_pct: 1.1,
+    cst_administrativos_pct: 2,
+    cst_comision_pct: 2,
+    cst_polizas_pct: 0,
+    cst_empaque_val: 500000,
+    cst_transporte_val: 500000,
+  };
+  Object.entries(defaults).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = String(value);
+  });
+  Object.entries(CST_COMMERCIAL_DEFAULTS).forEach(([key, value]) => {
+    const el = document.getElementById('cst_' + key);
+    if (el) el.value = value;
+  });
+
+  window._CST_SELECTION_SYNC = { manual: new Set(), last: {} };
+  buildCosteoRows();
+  renderComentariosFromString('', 'cstComercialesList', 'input-cst-comercial-line', 'cst_comerciales');
+  renderComentariosFromString('', 'cstComercialesInternasList', 'input-cst-comercial-interna-line', 'cst_comerciales_internas');
+  calculateCosteo();
+}
+
 function attachCosteoListeners() {
   const ids = [
     'cst_dolar', 'cst_cantidad',
