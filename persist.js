@@ -22,8 +22,25 @@ const NFS_UTIL = (function () {
     return String(value).replace(/[&<>"']/g, ch => ESCAPE_MAP[ch]);
   }
 
-  return { escapeHtml };
+  function parseVersionedItems(text) {
+    const parsed = typeof text === 'string' ? JSON.parse(text) : text;
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && parsed.version === 1 && Array.isArray(parsed.items)) return parsed.items;
+    throw new Error('Formato de base JSON inválido o versión no compatible.');
+  }
+
+  function serializeVersionedItems(items) {
+    if (!Array.isArray(items)) throw new Error('La base debe contener una lista de elementos.');
+    return JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      items,
+    }, null, 2);
+  }
+
+  return { escapeHtml, parseVersionedItems, serializeVersionedItems };
 })();
+if (typeof window !== 'undefined') window.NFS_UTIL = NFS_UTIL;
 
 const NFS_HANDLES = (function () {
   const DB_NAME = 'nfs_handles_db';

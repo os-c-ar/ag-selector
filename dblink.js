@@ -67,9 +67,7 @@ const DB_LINK_REGISTRY = [
     getModule: () => (typeof NFS_RECORDS !== 'undefined' ? NFS_RECORDS : null),
     connectFn: 'recConnectFile', updateFn: '_recUpdateFileStatus',
     apply(mod, text) {
-      if (!text.trim()) return;
-      const parsed = JSON.parse(text);
-      if (Array.isArray(parsed)) mod.importObject(parsed);
+      if (text.trim()) mod.importJSON(text);
     },
     refreshUI() {
       if (typeof _recRenderTable === 'function') _recRenderTable();

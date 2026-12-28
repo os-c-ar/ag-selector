@@ -16,16 +16,16 @@ const NFS_RECORDS = (function () {
   let _list = [];
 
   function _persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(_list)); } catch (e) {}
+    try { localStorage.setItem(KEY, NFS_UTIL.serializeVersionedItems(_list)); } catch (e) {}
   }
 
   /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
   const _syncStore = createSyncedStore({
-    serialize: () => JSON.stringify(_list, null, 2),
+    serialize: () => NFS_UTIL.serializeVersionedItems(_list),
     onConflict(externalText) {
       try {
-        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
-        if (Array.isArray(parsed)) _list = parsed;
+        const parsed = externalText.trim() ? NFS_UTIL.parseVersionedItems(externalText) : [];
+        _list = parsed;
       } catch (_) { /* keep current in-memory data if the external file is invalid */ }
       _persist();
       if (typeof _recRenderTable === 'function') _recRenderTable();
@@ -44,8 +44,7 @@ const NFS_RECORDS = (function () {
   function _load() {
     try {
       const raw = localStorage.getItem(KEY);
-      _list = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(_list)) _list = [];
+      _list = raw ? NFS_UTIL.parseVersionedItems(raw) : [];
     } catch (e) { _list = []; }
   }
 
@@ -75,13 +74,18 @@ const NFS_RECORDS = (function () {
       _afterMutate();
     },
 
-    exportJSON() { return JSON.stringify(_list, null, 2); },
+    exportJSON() { return NFS_UTIL.serializeVersionedItems(_list); },
 
     importObject(arr) {
       if (!Array.isArray(arr)) return false;
       _list = arr;
       _afterMutate();
       return true;
+    },
+    importJSON(text) {
+      const items = NFS_UTIL.parseVersionedItems(text);
+      _list = items;
+      _afterMutate();
     },
 
     setFileHandle(h) { _syncStore.setFileHandle(h); },
@@ -967,8 +971,7 @@ async function recConnectFile() {
     const file = await handle.getFile();
     const text = await file.text();
     if (text.trim()) {
-      const parsed = JSON.parse(text);
-      if (Array.isArray(parsed)) NFS_RECORDS.importObject(parsed);
+      NFS_RECORDS.importJSON(text);
     }
     NFS_RECORDS.markSynced(text);
 
@@ -992,9 +995,8 @@ async function _recTryAutoReconnect() {
      marking the handle as synced (R-ARQ-02). */
   const text = await NFS_HANDLES.readText(handle);
   try {
-    const parsed = text.trim() ? JSON.parse(text) : null;
-    if (Array.isArray(parsed)) {
-      NFS_RECORDS.importObject(parsed);
+    if (text && text.trim()) {
+      NFS_RECORDS.importJSON(text);
       _recRenderTable();
       _recRenderBadge();
     }

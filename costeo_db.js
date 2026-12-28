@@ -586,25 +586,23 @@ const NFS_COSTEO_DB = (function () {
   let _parts = [];
 
   function _persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(_parts)); } catch (_) {}
+    try { localStorage.setItem(KEY, NFS_UTIL.serializeVersionedItems(_parts)); } catch (_) {}
   }
 
   /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
   const _syncStore = createSyncedStore({
-    serialize: () => JSON.stringify(_parts, null, 2),
+    serialize: () => NFS_UTIL.serializeVersionedItems(_parts),
     onConflict(externalText) {
       try {
-        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
-        if (Array.isArray(parsed)) {
-          _parts = parsed.map((x, i) => ({
+        const parsed = externalText.trim() ? NFS_UTIL.parseVersionedItems(externalText) : [];
+        _parts = parsed.map((x, i) => ({
             id: Number(x.id) || (i + 1),
             categoria: String(x.categoria || '').trim().toUpperCase(),
             codigo: String(x.codigo || '').trim(),
             descripcion: String(x.descripcion || '').trim(),
             precio: Number(x.precio) || 0,
             bom: Array.isArray(x.bom) ? x.bom.map(_normalizeBomItem) : [],
-          }));
-        }
+        }));
       } catch (_) { /* keep current in-memory data if the external file is invalid */ }
       _persist();
       if (typeof _renderCostPartsTable === 'function') _renderCostPartsTable();
@@ -624,7 +622,7 @@ const NFS_COSTEO_DB = (function () {
   function _load() {
     try {
       const raw = localStorage.getItem(KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
+      const parsed = raw ? NFS_UTIL.parseVersionedItems(raw) : null;
       if (Array.isArray(parsed) && parsed.length) {
         _parts = parsed;
         return;
@@ -714,11 +712,10 @@ const NFS_COSTEO_DB = (function () {
       _afterMutate();
     },
     exportJSON() {
-      return JSON.stringify(_parts, null, 2);
+      return NFS_UTIL.serializeVersionedItems(_parts);
     },
     importJSON(text) {
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error('Formato inválido.');
+      const parsed = NFS_UTIL.parseVersionedItems(text);
       _parts = parsed.map((x, i) => ({
         id: Number(x.id) || (i + 1),
         categoria: String(x.categoria || '').trim().toUpperCase(),

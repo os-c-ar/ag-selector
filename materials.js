@@ -540,16 +540,16 @@ const NFS_MATERIALS = (function () {
   ];
 
   function _persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(_items)); } catch (_) {}
+    try { localStorage.setItem(KEY, NFS_UTIL.serializeVersionedItems(_items)); } catch (_) {}
   }
 
   /* Shared write-path adapter (R-ARQ-03): see persist.js createSyncedStore. */
   const _syncStore = createSyncedStore({
-    serialize: () => JSON.stringify(_items, null, 2),
+    serialize: () => NFS_UTIL.serializeVersionedItems(_items),
     onConflict(externalText) {
       try {
-        const parsed = externalText.trim() ? JSON.parse(externalText) : [];
-        if (Array.isArray(parsed)) _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
+        const parsed = externalText.trim() ? NFS_UTIL.parseVersionedItems(externalText) : [];
+        _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
       } catch (_) { /* keep current in-memory data if the external file is invalid */ }
       _persist();
       if (typeof _renderMaterialsTable === 'function') _renderMaterialsTable();
@@ -588,7 +588,7 @@ const NFS_MATERIALS = (function () {
   function _load() {
     try {
       const raw = localStorage.getItem(KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
+      const parsed = raw ? NFS_UTIL.parseVersionedItems(raw) : null;
       if (Array.isArray(parsed) && parsed.length) {
         _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
         return;
@@ -630,11 +630,10 @@ const NFS_MATERIALS = (function () {
       _afterMutate();
     },
     exportJSON() {
-      return JSON.stringify(_items, null, 2);
+      return NFS_UTIL.serializeVersionedItems(_items);
     },
     importJSON(text) {
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error('Formato inválido.');
+      const parsed = NFS_UTIL.parseVersionedItems(text);
       _items = parsed.map((x, i) => _normalizeItem(x, i + 1));
       _afterMutate();
     },

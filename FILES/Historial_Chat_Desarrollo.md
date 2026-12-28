@@ -2359,6 +2359,31 @@ para impedir que vuelva a habilitarse la impresión conjunta de pestañas. `npm 
 **65 pruebas aprobadas**.
 
 ---
+## 2026-12-28 — R-ARQ-05: envoltorio versionado para bases JSON
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** unificar el formato de las bases JSON de historial de selecciones, materiales e
+insumos y partes de costeo, manteniendo compatibilidad con archivos antiguos que usan un array
+directamente en la raíz.
+
+**Cambio:** en [persist.js](../persist.js) se incorporaron funciones compartidas para
+serializar y leer bases con el esquema `{ "version": 1, "updatedAt": "...", "items": [...] }`.
+Los arrays legacy continúan aceptándose al importar, reconectar o migrar desde `localStorage`.
+[records.js](../records.js), [materials.js](../materials.js) y [costeo_db.js](../costeo_db.js)
+ahora usan el envoltorio versionado para exportaciones, almacenamiento del navegador y conflictos
+de archivos. [dblink.js](../dblink.js) y el vínculo directo del historial aceptan ambos formatos.
+
+**Migración local:** los tres archivos físicos de `FILES/DATABASE/` se convirtieron a un array
+contenido dentro de `items`, conservando 8 registros, 523 materiales y 554 partes. Estos archivos
+vivos pueden seguir excluidos de Git por contener datos operativos; deben respaldarse por separado
+según la política ya definida para las bases locales.
+
+**Validación:** se añadió [test/json_store.test.js](../test/json_store.test.js) para comprobar
+lectura retrocompatible, envoltorio v1 y conteos de las bases físicas. `node --check` confirmó
+la sintaxis de los módulos modificados y `npm test` aprobó **68 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
