@@ -2082,7 +2082,7 @@ input:focus { outline: 2px solid var(--blue-mid); outline-offset: 1px; border-co
   .btn-print, .tab-nav { display: none; }
   .header-actions { display: none; }
   .main-content { margin: 10px; padding: 0; }
-  .page-content.hidden { display: block !important; }
+  .page-content.hidden { display: none !important; }
   input, select, textarea {
     border: 1px solid #ccc !important;
     background: transparent !important;

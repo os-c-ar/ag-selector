@@ -2341,6 +2341,24 @@ y los datos guardados en el navegador no se sincronizan mediante Git; deben tras
 por separado y de forma autorizada cuando se necesiten.
 
 ---
+## 2026-12-28 — R-UX-02: impresión limitada a la pestaña activa
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** corregir la impresión para que no incluya simultáneamente todas las pestañas ocultas,
+que el sistema conserva visibles por una regla previa dentro de `@media print`.
+
+**Cambio:** en [styles.css](../styles.css) se reemplazó
+la regla de impresión que mostraba con `display: block !important` todas las páginas ocultas por
+`display: none !important`. El navegador sigue mostrando únicamente la pestaña activa al pulsar
+**🖨 Imprimir**. La navegación, los encabezados de acciones y el botón flotante continúan excluidos
+de la impresión.
+
+**Prueba de regresión:** se añadió una comprobación en [test/print.test.js](../test/print.test.js)
+para impedir que vuelva a habilitarse la impresión conjunta de pestañas. `npm test` confirmó
+**65 pruebas aprobadas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
