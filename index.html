@@ -1958,6 +1958,12 @@
         </div>
         <div class="modal-hint">Administre códigos, descripciones y precios por categoría (MOTOREDUCTOR, PROPELAS, ACOPLE_BRIDADO, ACOPLE_DIRECTO, EJE_TUBULAR, EJE_MACIZO, PLETINAS, PERNOS, PLACA). Estos alimentan el código/precio/descripción de cada renglón de la pestaña de costeo, igual que el VLOOKUP contra "P. PARTES" del archivo origen.</div>
 
+        <div class="form-row mb-10">
+          <label class="field-label" for="cpFilter">Buscar parte:</label>
+          <input id="cpFilter" type="search" class="input-value wide"
+                 placeholder="Categoría, código o descripción"
+                 oninput="_renderCostPartsTable()" />
+        </div>
         <table class="db-table rec-table clients-table">
           <thead>
             <tr>
@@ -2295,6 +2301,12 @@
           propia sin modificar el original; <strong>Actualizar selección</strong> modifica el registro
           cargado. Use <strong>📊 Excel</strong> para descargar el informe. El archivo Excel generado
           puede reimportarse con <strong>⬆ Importar desde Excel</strong>.
+        </div>
+        <div class="form-row mb-10">
+          <label class="field-label" for="recFilter">Buscar selección:</label>
+          <input id="recFilter" type="search" class="input-value wide"
+                 placeholder="Cliente, cotización, tanque, código o proceso"
+                 oninput="_recRenderTable()" />
         </div>
         <table class="db-table rec-table">
           <thead>

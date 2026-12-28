@@ -2406,6 +2406,27 @@ las tres copias locales y que sus hashes coincidan con la integridad configurada
 confirmó la sintaxis de los módulos modificados y `npm test` aprobó **69 pruebas**.
 
 ---
+## 2026-12-28 — R-FUN-05: sincronización reactiva y buscadores
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** sincronizar de forma reactiva los datos principales de selección con los campos de
+Costeo y facilitar la consulta del historial y del catálogo de partes.
+
+**Cambio:** [costeo.js](../costeo.js) ahora copia cambios de cotización, TAG del agitador,
+proceso y agitador seleccionado hacia cotización/pedido, TAG, aplicación, código de equipo y modelo
+de Costeo. El sistema conserva explícitamente los valores que el usuario edita manualmente en esos
+campos, evitando que un recálculo los sobrescriba.
+
+Se añadieron filtros de texto en [index.html](../index.html) para el historial de selecciones y
+la base de partes de costeo. [records.js](../records.js) busca entre referencia, cliente,
+cotización, tanque, código, proceso y agitador; [costeo_db.js](../costeo_db.js) busca por categoría,
+código, descripción y precio.
+
+**Validación:** se añadió [test/functional_search.test.js](../test/functional_search.test.js).
+`node --check` confirmó la sintaxis de los módulos modificados y `npm test` aprobó **71 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

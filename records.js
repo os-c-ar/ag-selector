@@ -854,14 +854,24 @@ function closeRecordsModal() {
 
 function _recRenderTable() {
   const tbody = document.getElementById('recTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
+  const filterEl = document.getElementById('recFilter');
+  const query = String(filterEl?.value || '').trim().toLocaleLowerCase('es');
   const recs = NFS_RECORDS.getAll();
-  if (!recs.length) {
+  const visible = query ? recs.filter(r => [
+    r.fechaRegistro, r.versionDescripcion, r.derivadoDe ? 'Alternativa' : 'Selección original',
+    r.cliente, r.cotizacion, r.nombreTanque, r.tagTanque, r.tagAgitador,
+    r.codigoAgitador, r.proceso, r.agitadorSeleccionado,
+  ].some(value => String(value || '').toLocaleLowerCase('es').includes(query))) : recs;
+  if (!visible.length) {
     tbody.innerHTML =
-      '<tr><td colspan="7" class="rec-empty">No hay selecciones guardadas aún.</td></tr>';
+      '<tr><td colspan="7" class="rec-empty">' +
+      (recs.length ? 'No hay coincidencias con el filtro.' : 'No hay selecciones guardadas aún.') +
+      '</td></tr>';
     return;
   }
-  recs.forEach(r => {
+  visible.forEach(r => {
     const tr = document.createElement('tr');
     tr.innerHTML =
       `<td class="rec-td-date">${_e(r.fechaRegistro || '')}</td>` +

@@ -710,17 +710,28 @@ function updateCostingFromSelection() {
   const fecha = document.getElementById('fecha')?.value || '';
   const elaboro = document.getElementById('elaboro')?.value || '';
   const cotizacion = document.getElementById('cotizacion')?.value || '';
+  const tag = document.getElementById('tagAgitador')?.value || '';
+  const proceso = document.getElementById('proceso')?.value || '';
 
-  const setv = (id, val) => {
+  if (!window._CST_SELECTION_SYNC) {
+    window._CST_SELECTION_SYNC = { manual: new Set(), last: {} };
+  }
+  const sync = window._CST_SELECTION_SYNC;
+
+  const setSynced = (id, val) => {
     const el = document.getElementById(id);
-    if (el && !el.value) el.value = val;
+    if (!el || sync.manual.has(id)) return;
+    el.value = val;
+    sync.last[id] = val;
   };
 
-  document.getElementById('cst_modelo') && (document.getElementById('cst_modelo').value = modelo);
   document.getElementById('cst_fecha') && (document.getElementById('cst_fecha').value = fecha);
   document.getElementById('cst_elaboro') && (document.getElementById('cst_elaboro').value = elaboro);
-  setv('cst_codigo_equipo', modelo);
-  setv('cst_cotizacion_no', cotizacion);
+  setSynced('cst_codigo_equipo', modelo);
+  setSynced('cst_cotizacion_no', cotizacion);
+  setSynced('cst_tag', tag);
+  setSynced('cst_aplicacion', proceso);
+  setSynced('cst_modelo', modelo);
 
   calculateCosteo();
 }
@@ -728,6 +739,22 @@ function updateCostingFromSelection() {
 document.addEventListener('DOMContentLoaded', () => {
   buildCosteoRows();
   updateCostingFromSelection();
+  if (!window._CST_SELECTION_SYNC) {
+    window._CST_SELECTION_SYNC = { manual: new Set(), last: {} };
+  }
+  const sync = window._CST_SELECTION_SYNC;
+  ['cst_codigo_equipo', 'cst_cotizacion_no', 'cst_tag', 'cst_aplicacion', 'cst_modelo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => sync.manual.add(id));
+    el.addEventListener('change', () => sync.manual.add(id));
+  });
+  ['cotizacion', 'tagAgitador', 'proceso', 'agitadorSeleccionado'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', updateCostingFromSelection);
+    el.addEventListener('change', updateCostingFromSelection);
+  });
   renderComentariosFromString('', 'cstComercialesList', 'input-cst-comercial-line', 'cst_comerciales');
   renderComentariosFromString('', 'cstComercialesInternasList', 'input-cst-comercial-interna-line', 'cst_comerciales_internas');
   calculateCosteo();

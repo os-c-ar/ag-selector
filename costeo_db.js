@@ -888,7 +888,13 @@ function closeCostPartsModal() {
 function _renderCostPartsTable() {
   const tbody = document.getElementById('costPartsTableBody');
   if (!tbody) return;
-  const rows = NFS_COSTEO_DB.getAll();
+  const filterEl = document.getElementById('cpFilter');
+  const query = String(filterEl?.value || '').trim().toLocaleLowerCase('es');
+  const rows = NFS_COSTEO_DB.getAll().filter(p => {
+    if (!query) return true;
+    return [p.categoria, p.codigo, p.descripcion, p.precio]
+      .some(value => String(value ?? '').toLocaleLowerCase('es').includes(query));
+  });
   tbody.innerHTML = '';
   rows.forEach(p => {
     const tr = document.createElement('tr');
