@@ -2475,6 +2475,32 @@ que se conserve el comportamiento de apertura/cierre. `node --check` confirmó l
 modulos modificados y `npm test` aprobó **75 pruebas**.
 
 ---
+## 2026-12-28 — R-UX-04: diseño adaptable y asociación de etiquetas
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** eliminar la dependencia de una pantalla mínima, apilar contenido en ventanas
+estrechas, mantener las tablas amplias dentro de un scroll local y mejorar la asociación de
+etiquetas con sus controles.
+
+**Cambio:** [styles.css](../styles.css) dejó de aplicar `min-width: 900px` al cuerpo y añadió
+breakpoints para 1200 px y 800 px. En ventanas menores, el diseño de dos columnas pasa a una sola,
+los encabezados y controles se apilan y los diálogos usan el ancho disponible.
+
+Las tablas de propelas y Costeo mantienen scroll horizontal únicamente dentro de su contenedor.
+Los modales y tablas administrativas también tienen ajustes de ancho, encabezado, pie y cuerpo para
+no desbordar la ventana.
+
+[persist.js](../persist.js) asociará al cargar la página las etiquetas sin `for` con el control
+coexistente dentro de su contenedor inmediato, asignando un ID automático cuando falte. Esta
+asociación se aplica sin modificar datos ni cálculos.
+
+**Validación:** se añadió [test/responsive_accessibility.test.js](../test/responsive_accessibility.test.js)
+para comprobar la eliminación del ancho global mínimo, los breakpoints, el scroll localizado y la
+asociación automática de etiquetas. `node --check` confirmó la sintaxis modificada y `npm test`
+aprobó **78 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

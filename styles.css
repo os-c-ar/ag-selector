@@ -42,7 +42,6 @@ body {
   background-position: center;
   background-attachment: fixed;
   background-repeat: no-repeat;
-  min-width: 900px;
 }
 
 /* =====================================================
@@ -713,7 +712,7 @@ input:focus { outline: 2px solid var(--blue-mid); outline-offset: 1px; border-co
 .propeller-table {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .prop-header-row,
@@ -722,6 +721,7 @@ input:focus { outline: 2px solid var(--blue-mid); outline-offset: 1px; border-co
   grid-template-columns: 28px 120px 110px 90px 80px 100px 80px 90px;
   gap: 1px;
   align-items: center;
+  min-width: 718px;
 }
 
 .prop-header-row {
@@ -1879,6 +1879,23 @@ dialog.modal-dialog > .modal-container {
   .cost-table {
     min-width: 900px;
   }
+  .two-col-layout {
+    flex-direction: column;
+  }
+  .two-col-right {
+    width: 100%;
+    position: static;
+  }
+  .two-col-right .tank-svg {
+    max-width: 100%;
+  }
+  .header-controls {
+    align-items: flex-start;
+  }
+  .header-meta,
+  .header-menu-column {
+    min-width: 0;
+  }
 }
 
 /* Row-level inputs inside the editable Materiales / Servicios tables:
@@ -2070,6 +2087,64 @@ dialog.modal-dialog > .modal-container {
 @media (max-width: 800px) {
   .cst-offer-grid { grid-template-columns: 1fr; gap: 20px; }
   .cst-commercial-fields { grid-template-columns: 1fr; gap: 8px; }
+  .page-header {
+    flex-wrap: wrap;
+  }
+  .header-controls {
+    width: 100%;
+  }
+  .header-meta,
+  .header-menu-column {
+    width: 100%;
+  }
+  .header-actions,
+  .actions-menu,
+  .actions-trigger {
+    width: 100%;
+  }
+  .actions-menu-list {
+    min-width: 0;
+    width: 100%;
+  }
+  .form-grid,
+  .general-info-summary,
+  .tank-info-row {
+    grid-template-columns: 1fr;
+  }
+  .form-row {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .field-label,
+  .input-value.wide,
+  .input-calc.wide,
+  .input-select {
+    min-width: 0;
+    width: 100%;
+  }
+  .main-content {
+    margin: 8px;
+  }
+  .modal-container,
+  dialog.modal-dialog,
+  #standardEditor,
+  #propellerEditor,
+  #processRecommendationsDialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+  }
+  .modal-body {
+    padding: 12px;
+  }
+  .modal-header,
+  .modal-footer,
+  .clients-toolbar {
+    flex-wrap: wrap;
+  }
+  .clients-toolbar .input-select {
+    width: 100%;
+    max-width: none;
+  }
 }
 
 .cst-status {

@@ -118,6 +118,14 @@ if (typeof window !== 'undefined') {
   window.openNativeModal = openNativeModal;
   window.closeNativeModal = closeNativeModal;
   document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('label:not([for])').forEach(label => {
+      if (label.querySelector('input, select, textarea')) return;
+      const scope = label.parentElement || document;
+      const control = scope.querySelector('input:not([type="radio"]):not([type="checkbox"]), select, textarea');
+      if (!control) return;
+      if (!control.id) control.id = 'nfs-auto-label-' + Array.from(document.querySelectorAll('[id^="nfs-auto-label-"]')).length;
+      label.setAttribute('for', control.id);
+    });
     document.querySelectorAll('dialog').forEach(dialog => {
       dialog.addEventListener('click', event => {
         if (event.target === dialog) dialog.close();
