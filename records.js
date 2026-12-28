@@ -894,11 +894,11 @@ function saveAsNewSelection() {
 function openRecordsModal() {
   _recRenderTable();
   _recUpdateFileStatus();
-  document.getElementById('recModal').classList.remove('hidden');
+  openNativeModal('recModal');
 }
 
 function closeRecordsModal() {
-  document.getElementById('recModal').classList.add('hidden');
+  closeNativeModal('recModal');
 }
 
 function newSelection() {
@@ -1140,7 +1140,7 @@ function _recRenderBadge() {
 // =====================================================
 // TOAST NOTIFICATION
 // =====================================================
-function _showToast(msg) {
+function _showToast(msg, type = 'success') {
   let toast = document.getElementById('nfsToast');
   if (!toast) {
     toast = document.createElement('div');
@@ -1148,6 +1148,9 @@ function _showToast(msg) {
     toast.className = 'nfs-toast';
     document.body.appendChild(toast);
   }
+  toast.classList.remove('toast-warning', 'toast-error');
+  if (type === 'warning') toast.classList.add('toast-warning');
+  if (type === 'error') toast.classList.add('toast-error');
   toast.textContent = msg;
   toast.classList.add('visible');
   clearTimeout(toast._timer);

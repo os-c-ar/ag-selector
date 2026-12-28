@@ -137,11 +137,11 @@ const NFS_DB = (function () {
 function openDbModal() {
   _dbRenderTable();
   _dbUpdateFileStatus();
-  document.getElementById('dbModal').classList.remove('hidden');
+  openNativeModal('dbModal');
 }
 
 function closeDbModal() {
-  document.getElementById('dbModal').classList.add('hidden');
+  closeNativeModal('dbModal');
   if (typeof buildProcesoSelect  === 'function') buildProcesoSelect();
   if (typeof buildReferenceTable === 'function') buildReferenceTable();
   if (typeof calculate           === 'function') calculate();

@@ -96,6 +96,36 @@ const NFS_VENDOR = (function () {
 })();
 if (typeof window !== 'undefined') window.NFS_VENDOR = NFS_VENDOR;
 
+function openNativeModal(id) {
+  const dialog = document.getElementById(id);
+  if (!dialog) return false;
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.classList.remove('hidden');
+  }
+  return true;
+}
+
+function closeNativeModal(id) {
+  const dialog = document.getElementById(id);
+  if (!dialog) return;
+  if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+  else dialog.classList.add('hidden');
+}
+
+if (typeof window !== 'undefined') {
+  window.openNativeModal = openNativeModal;
+  window.closeNativeModal = closeNativeModal;
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  });
+}
+
 const NFS_HANDLES = (function () {
   const DB_NAME = 'nfs_handles_db';
   const STORE   = 'handles';

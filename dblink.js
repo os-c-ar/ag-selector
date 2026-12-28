@@ -174,11 +174,11 @@ function _renderDbLinkRows() {
 
 function openDbLinkModal() {
   _renderDbLinkRows();
-  document.getElementById('dbLinkModal').classList.remove('hidden');
+  openNativeModal('dbLinkModal');
 }
 
 function closeDbLinkModal() {
-  document.getElementById('dbLinkModal').classList.add('hidden');
+  closeNativeModal('dbLinkModal');
 }
 
 function _dbLinkModalOverlayClick(event) {

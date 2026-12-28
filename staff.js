@@ -134,11 +134,11 @@ function openStaffModal() {
   staffRefreshFilter();
   staffRenderTable();
   staffUpdateFileStatus();
-  document.getElementById('staffModal').classList.remove('hidden');
+  openNativeModal('staffModal');
 }
 
 function closeStaffModal() {
-  document.getElementById('staffModal').classList.add('hidden');
+  closeNativeModal('staffModal');
   staffRefreshHeaderList();
 }
 

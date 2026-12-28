@@ -2449,6 +2449,32 @@ la presencia de la advertencia, el marcador de cambios y el botón sin recarga. 
 confirmó la sintaxis de los módulos modificados y `npm test` aprobó **73 pruebas**.
 
 ---
+## 2026-12-28 — R-UX-03: modales nativos y mensajes diferenciados
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** migrar progresivamente los modales de bases de datos e historial al elemento
+`<dialog>` y mejorar la consistencia de cierre, Escape, foco y mensajes.
+
+**Cambio:** los nueve modales principales ahora usan `<dialog>`:
+Partes de Costeo, Materiales, BOM, Vinculación de bases, Propelas, Procesos, Historial, Clientes
+y Elaboradores. También se conservaron los diálogos nativos anteriores de estándar, propela y
+recomendaciones de proceso.
+
+[persist.js](../persist.js) incorpora `openNativeModal()` y `closeNativeModal()` como
+operaciones centrales. Los módulos que abrían o cerraban los modales dejaron de manipular clases
+`hidden` y delegan en el elemento nativo. La hoja de estilos añadió el fondo modal, el cierre al
+hacer clic fuera y el tratamiento visual del nuevo contenedor.
+
+[records.js](../records.js) amplió el sistema de notificaciones con severidades
+`success`, `warning` y `error`, conservando su apariencia compacta tipo toast.
+
+**Validación:** se añadió [test/dialog_accessibility.test.js](../test/dialog_accessibility.test.js)
+para comprobar que los modales principales sean `<dialog>`, que exista el cierre centralizado y
+que se conserve el comportamiento de apertura/cierre. `node --check` confirmó la sintaxis de los
+modulos modificados y `npm test` aprobó **75 pruebas**.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado

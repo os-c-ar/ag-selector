@@ -1940,7 +1940,7 @@
   </footer>
 
   <!-- ===== COST PARTS MODAL ===== -->
-  <div id="costPartsModal" class="modal-overlay hidden" onclick="_costPartsModalOverlayClick(event)">
+  <dialog id="costPartsModal" class="modal-dialog" aria-label="Base de Partes para Costeo" onclick="_costPartsModalOverlayClick(event)">
     <div class="modal-container modal-wide">
       <div class="modal-header">
         <div class="modal-header-title">
@@ -2002,10 +2002,10 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ===== MATERIALS MODAL ===== -->
-  <div id="materialsModal" class="modal-overlay hidden" onclick="_materialsModalOverlayClick(event)">
+  <dialog id="materialsModal" class="modal-dialog" aria-label="Base de Materiales e Insumos" onclick="_materialsModalOverlayClick(event)">
     <div class="modal-container modal-wide">
       <div class="modal-header">
         <div class="modal-header-title">
@@ -2069,10 +2069,10 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ===== PART BOM MODAL ===== -->
-  <div id="partBomModal" class="modal-overlay hidden" onclick="_partBomModalOverlayClick(event)">
+  <dialog id="partBomModal" class="modal-dialog" aria-label="Lista de materiales y servicios" onclick="_partBomModalOverlayClick(event)">
     <div class="modal-container modal-wide">
       <div class="modal-header">
         <div class="modal-header-title">
@@ -2114,10 +2114,10 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ===== DB LINK (CENTRALIZED) MODAL ===== -->
-  <div id="dbLinkModal" class="modal-overlay hidden" onclick="_dbLinkModalOverlayClick(event)">
+  <dialog id="dbLinkModal" class="modal-dialog" aria-label="Vinculación de bases de datos" onclick="_dbLinkModalOverlayClick(event)">
     <div class="modal-container">
       <div class="modal-header">
         <div class="modal-header-title">
@@ -2154,9 +2154,9 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="propellersModal" class="modal-overlay hidden" onclick="if (event.target === this) closePropellersModal()">
+  <dialog id="propellersModal" class="modal-dialog" aria-label="Base de Propelas" onclick="if (event.target === this) closePropellersModal()">
     <div class="modal-container modal-wide">
       <div class="modal-header">
         <div class="modal-header-title"><h2>Base técnica de propelas</h2></div>
@@ -2181,7 +2181,7 @@
           <button type="button" class="btn-modal-close" onclick="closePropellersModal()">Cerrar</button>
         </div>
       </div>
-    </div>
+    </dialog>
   </div>
 
   <dialog id="propellerEditor" aria-labelledby="propellerEditorTitle">
@@ -2209,7 +2209,7 @@
   </dialog>
 
   <!-- ===== DB MODAL ===== -->
-  <div id="dbModal" class="modal-overlay hidden" onclick="_dbModalOverlayClick(event)">
+  <dialog id="dbModal" class="modal-dialog" aria-label="Base de Datos de Aplicaciones" onclick="_dbModalOverlayClick(event)">
     <div class="modal-container">
 
       <div class="modal-header">
@@ -2258,7 +2258,7 @@
       </div>
 
     </div>
-  </div>
+  </dialog>
 
   <dialog id="processRecommendationsDialog" aria-labelledby="processRecommendationsTitle">
     <div class="modal-header">
@@ -2277,7 +2277,7 @@
   </dialog>
 
   <!-- ===== RECORDS MODAL ===== -->
-  <div id="recModal" class="modal-overlay hidden" onclick="_recModalOverlayClick(event)">
+  <dialog id="recModal" class="modal-dialog" aria-label="Historial de Selecciones" onclick="_recModalOverlayClick(event)">
     <div class="modal-container modal-wide">
 
       <div class="modal-header">
@@ -2335,10 +2335,10 @@
       </div>
 
     </div>
-  </div>
+  </dialog>
 
   <!-- ===== CLIENTS MODAL ===== -->
-  <div id="clientsModal" class="modal-overlay hidden" onclick="_clientsModalOverlayClick(event)">
+  <dialog id="clientsModal" class="modal-dialog" aria-label="Base de Datos de Clientes" onclick="_clientsModalOverlayClick(event)">
     <div class="modal-container modal-wide">
 
       <div class="modal-header">
@@ -2397,10 +2397,10 @@
       </div>
 
     </div>
-  </div>
+  </dialog>
 
   <!-- ===== STAFF MODAL ===== -->
-  <div id="staffModal" class="modal-overlay hidden" onclick="_staffModalOverlayClick(event)">
+  <dialog id="staffModal" class="modal-dialog" aria-label="Base de Datos de Elaboradores" onclick="_staffModalOverlayClick(event)">
     <div class="modal-container modal-wide">
       <div class="modal-header">
         <div class="modal-header-title">
@@ -2452,7 +2452,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script src="persist.js"></script>
   <script src="database.js"></script>

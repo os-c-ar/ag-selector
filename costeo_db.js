@@ -783,7 +783,7 @@ function openCostPartsModal() {
   _renderCostPartsTable();
   _populateCategorySelect(document.getElementById('cp_new_categoria'));
   _costPartsUpdateFileStatus();
-  document.getElementById('costPartsModal').classList.remove('hidden');
+  openNativeModal('costPartsModal');
 }
 
 /* =====================================================
@@ -880,7 +880,7 @@ function _costPartsFlashSaved() {
 document.addEventListener('DOMContentLoaded', _costPartsTryAutoReconnect);
 
 function closeCostPartsModal() {
-  document.getElementById('costPartsModal').classList.add('hidden');
+  closeNativeModal('costPartsModal');
   if (typeof refreshCosteoCatalogSelectors === 'function') refreshCosteoCatalogSelectors();
   if (typeof calculateCosteo === 'function') calculateCosteo();
 }
@@ -1235,11 +1235,11 @@ function openPartBomModal(partId) {
   _bomDraftItems = (Array.isArray(p.bom) ? p.bom : []).map(it => ({ ...it }));
   document.getElementById('bomPartTitle').textContent = p.codigo + ' — ' + p.descripcion;
   _renderBomEditor();
-  document.getElementById('partBomModal').classList.remove('hidden');
+  openNativeModal('partBomModal');
 }
 
 function closePartBomModal() {
-  document.getElementById('partBomModal').classList.add('hidden');
+  closeNativeModal('partBomModal');
   _bomCurrentPartId = null;
   _bomDraftItems = [];
 }

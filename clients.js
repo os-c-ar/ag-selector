@@ -136,11 +136,11 @@ function openClientsModal() {
   _clientsRefreshFilter();
   clientsRenderTable();
   _clientsUpdateFileStatus();
-  document.getElementById('clientsModal').classList.remove('hidden');
+  openNativeModal('clientsModal');
 }
 
 function closeClientsModal() {
-  document.getElementById('clientsModal').classList.add('hidden');
+  closeNativeModal('clientsModal');
   _clientsRefreshHeaderList();
 }
 

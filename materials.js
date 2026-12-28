@@ -658,11 +658,11 @@ function openMaterialsModal() {
   _renderMaterialsTable();
   _populateMaterialCategoryDatalist();
   _materialsUpdateFileStatus();
-  document.getElementById('materialsModal').classList.remove('hidden');
+  openNativeModal('materialsModal');
 }
 
 function closeMaterialsModal() {
-  document.getElementById('materialsModal').classList.add('hidden');
+  closeNativeModal('materialsModal');
   if (typeof recalcCostPartsFromMaterials === 'function') recalcCostPartsFromMaterials();
   if (typeof calculateCosteo === 'function') calculateCosteo();
 }

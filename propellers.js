@@ -178,11 +178,11 @@ const NFS_PROPELLERS = (() => {
 function openPropellersModal() {
   renderPropellersTable();
   updatePropellersFileStatus();
-  document.getElementById('propellersModal').classList.remove('hidden');
+  openNativeModal('propellersModal');
 }
 
 function closePropellersModal() {
-  document.getElementById('propellersModal').classList.add('hidden');
+  closeNativeModal('propellersModal');
 }
 
 function renderPropellersTable() {
