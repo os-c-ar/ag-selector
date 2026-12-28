@@ -2528,6 +2528,68 @@ conexión y presentación en pantallas pequeñas. Resolver los problemas encontr
 los resultados y preparar notas definitivas antes de promover a `main`. R-FUN-07 permanece en pausa.
 
 ---
+## 2026-12-28 — Plan futuro de usuarios, roles y auditoría
+
+**LLM:** GitHub Copilot Chat (VS Code, Copilot SDK).
+
+**Solicitud:** preparar una propuesta para controlar el acceso mediante usuario y contraseña,
+restringir acciones por rol y registrar la actividad de cada usuario. El trabajo queda pendiente
+para una etapa posterior; no se ha implementado ni se ha asignado a una versión.
+
+**Situación actual:** la aplicación se ejecuta en el navegador y utiliza almacenamiento local y
+archivos vinculados. Un inicio de sesión implementado solo en la página no impediría modificar el
+código o acceder directamente a los archivos, ni proporcionaría una auditoría confiable.
+
+**Arquitectura propuesta:** navegador → servidor de la aplicación → base de datos central.
+El servidor verificaría las credenciales y los permisos y registraría las operaciones. Podría
+instalarse en la red local de la empresa sin depender necesariamente de internet. Se debe evaluar
+la migración y el funcionamiento de los archivos vinculados, la importación, la exportación y el
+trabajo sin conexión.
+
+**Roles y permisos iniciales propuestos, sujetos a definición:**
+
+| Acción | Administrador | Ingeniero | Comercial | Consulta |
+|---|---|---|---|---|
+| Consultar selecciones | Sí | Sí | Sí | Sí |
+| Crear y modificar selecciones | Sí | Sí | No | No |
+| Consultar y preparar ofertas | Sí | Según permiso | Sí | Según permiso |
+| Modificar costos y catálogos | Sí | Según permiso | Según permiso | No |
+| Eliminar registros | Sí | Según permiso | No | No |
+| Gestionar usuarios y roles | Sí | No | No | No |
+| Consultar auditoría | Sí | No | No | No |
+
+Los permisos sensibles, como la consulta de costos, pueden separarse de los roles generales.
+La matriz debe revisarse con el usuario antes de implementarla.
+
+**Auditoría propuesta:** registrar inicios y cierres de sesión, intentos fallidos, creaciones y
+modificaciones de selecciones, cambios de costos o catálogos, eliminaciones, exportaciones
+relevantes y cambios de usuarios o permisos. Cada evento debe identificar usuario, fecha y hora,
+acción, registro afectado y resultado. En cambios importantes se podrán conservar valores
+anteriores y nuevos, sin incluir contraseñas ni datos innecesarios. Las operaciones críticas y sus
+eventos de auditoría deben guardarse de forma conjunta para no registrar uno sin el otro.
+
+**Seguridad:** cuentas individuales; contraseñas protegidas mediante una función segura de hash;
+permisos comprobados en el servidor; sesiones con vencimiento y cierre; protección ante intentos
+repetidos; recuperación de acceso y desactivación de usuarios; conexión protegida, respaldos y
+acceso restringido a la base y los archivos. Se recomienda evaluar un segundo factor,
+especialmente para administradores. El acceso directo al servidor o a copias de los archivos
+requiere controles de infraestructura adicionales.
+
+**Etapas propuestas:**
+
+1. Definir usuarios, roles, permisos, datos sensibles y eventos que se registrarán.
+2. Diseñar el servidor y la base de datos, con migración y respaldo de la información actual.
+3. Implementar acceso, sesiones y administración de usuarios.
+4. Aplicar permisos por módulo y operación, incluidos archivos y exportaciones.
+5. Incorporar auditoría y una pantalla de consulta para administradores.
+6. Probar seguridad, flujos reales, migración, recuperación, concurrencia y uso sin internet.
+
+**Decisiones pendientes:** ubicación y administración del servidor, cantidad y concurrencia de
+usuarios, necesidad de trabajar sin conexión a la red local, matriz definitiva de permisos,
+tratamiento de archivos y política de conservación de auditoría. Estas decisiones condicionan
+el alcance, la tecnología y la complejidad de la solución.
+
+---
 ## Cómo se mantiene actualizado
 
 Este archivo **no se regenera automáticamente** (es un documento narrativo, no un reporte generado
